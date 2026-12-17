@@ -79,12 +79,18 @@ Configure optional server-side publisher credentials in `.env` (never prefixed w
 
 ## Zero-Cost Static Deployment
 
-Because BIBLE INSIGHT requires no paid backend server, `/dist/` can be deployed directly to any free static host:
+The repository includes a GitHub Actions workflow that builds and publishes the static PWA to GitHub Pages whenever changes are pushed to `main`.
 
-- **GitHub Pages**: Push repository and deploy the `dist/` artifact via GitHub Actions (`actions/deploy-pages`).
-- **Cloudflare Pages / Netlify / Vercel Static**: Set Build Command to `npm run build` and Output Directory to `dist`.
+- **Production URL**: https://scholar94.github.io/insightbible/
+- **Build command**: `bun run build` (the workflow installs dependencies from `bun.lock`).
+- **Output directory**: `dist`.
+- **GitHub Pages source**: GitHub Actions (Repository Settings → Pages → Build and deployment).
 
-Ensure HTTPS is enabled (default on all hosts above) so the Service Worker, Web App Manifest, and Web Crypto APIs operate cleanly across Android, iOS Safari, Windows, macOS, and Linux.
+The workflow sets the Vite base path to `/insightbible/`, including PWA manifest scope, start URL, icons, and local dataset URLs. Local development retains the root base path.
+
+**Static-host limitation:** GitHub Pages serves static files only; it does not run the Express server in `server.ts`. Public-domain/open-licensed bundled Bible datasets and client-side study tools work on Pages. Server API features—including licensed NLT/NKJV/MSG/TPT proxy access and server-backed administration endpoints—require a separately deployed backend and properly authorised server-side credentials. Do not put publisher keys in frontend code or Git history.
+
+Ensure HTTPS is enabled so the Service Worker, Web App Manifest, and Web Crypto APIs work across supported devices and browsers.
 
 ---
 
