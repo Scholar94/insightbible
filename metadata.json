@@ -1,0 +1,6 @@
+{
+  "name": "BIBLE INSIGHT",
+  "description": "Discover the Word. Understand the Truth. Free, offline-first international Bible reading, Hebrew/Greek/Latin lexical research, Strong's concordance, audio Scripture, and theological study ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

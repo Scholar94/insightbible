@@ -1,0 +1,258 @@
+import type { AudioRepeatMode } from '../types';
+
+export interface AudioQueueItem {
+  bookId: string;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export interface AudioEngineCallbacks {
+  onVerseStart?: (item: AudioQueueItem, index: number, total: number) => void;
+  onStateChange?: (state: 'idle' | 'playing' | 'paused') => void;
+  onQueueFinished?: () => void;
+  onError?: (msg: string) => void;
+}
+
+class BibleAudioEngine {
+  private queue: AudioQueueItem[] = [];
+  private currentIndex = 0;
+  private repeatMode: AudioRepeatMode = 'none';
+  private rate = 1.0;
+  private voiceUri = '';
+  private pauseMs = 1000;
+  private state: 'idle' | 'playing' | 'paused' = 'idle';
+  private callbacks: AudioEngineCallbacks = {};
+  private sleepTimerId: number | null = null;
+  private nextDelayTimerId: number | null = null;
+  private sleepEndsAt: number | null = null;
+  private sessionToken = 0;
+
+  public isSupported(): boolean {
+    return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  }
+
+  public getVoices(): SpeechSynthesisVoice[] {
+    if (!this.isSupported()) return [];
+    return window.speechSynthesis.getVoices();
+  }
+
+  public setCallbacks(cb: AudioEngineCallbacks) {
+    this.callbacks = cb;
+  }
+
+  public configure(opts: {
+    repeatMode?: AudioRepeatMode;
+    rate?: number;
+    voiceUri?: string;
+    pauseMs?: number;
+  }) {
+    if (opts.repeatMode !== undefined) this.repeatMode = opts.repeatMode;
+    if (opts.rate !== undefined) this.rate = opts.rate;
+    if (opts.voiceUri !== undefined) this.voiceUri = opts.voiceUri;
+    if (opts.pauseMs !== undefined) this.pauseMs = opts.pauseMs;
+  }
+
+  public getState() {
+    return {
+      state: this.state,
+      currentIndex: this.currentIndex,
+      currentItem: this.queue[this.currentIndex] || null,
+      queueLength: this.queue.length,
+      repeatMode: this.repeatMode,
+      sleepEndsAt: this.sleepEndsAt,
+    };
+  }
+
+  public setSleepTimer(minutes: number | null) {
+    if (this.sleepTimerId !== null) {
+      window.clearTimeout(this.sleepTimerId);
+      this.sleepTimerId = null;
+    }
+    if (!minutes || minutes <= 0) {
+      this.sleepEndsAt = null;
+      return;
+    }
+    this.sleepEndsAt = Date.now() + minutes * 60 * 1000;
+    this.sleepTimerId = window.setTimeout(() => {
+      this.stop();
+      this.sleepEndsAt = null;
+    }, minutes * 60 * 1000);
+  }
+
+  public playQueue(items: AudioQueueItem[], startIndex = 0, repeatMode?: AudioRepeatMode) {
+    if (!this.isSupported()) {
+      this.callbacks.onError?.('Browser text-to-speech (Web Speech API) is not supported on this device.');
+      return;
+    }
+    if (items.length === 0) return;
+    if (repeatMode !== undefined) this.repeatMode = repeatMode;
+    this.cancelNativeSpeech();
+    this.queue = items;
+    this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
+    this.state = 'playing';
+    this.callbacks.onStateChange?.('playing');
+    this.speakCurrent();
+  }
+
+  public pause() {
+    if (!this.isSupported() || this.state !== 'playing') return;
+    this.clearTimers();
+    window.speechSynthesis.pause();
+    this.state = 'paused';
+    this.callbacks.onStateChange?.('paused');
+  }
+
+  public resume() {
+    if (!this.isSupported() || this.state !== 'paused') return;
+    this.state = 'playing';
+    this.callbacks.onStateChange?.('playing');
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    } else {
+      this.speakCurrent();
+    }
+  }
+
+  public stop() {
+    this.sessionToken++;
+    this.clearTimers();
+    this.cancelNativeSpeech();
+    this.state = 'idle';
+    this.callbacks.onStateChange?.('idle');
+  }
+
+  public nextVerse() {
+    if (this.queue.length === 0) return;
+    if (this.currentIndex < this.queue.length - 1) {
+      this.currentIndex++;
+    } else if (this.repeatMode === 'repeat_chapter' || this.repeatMode === 'repeat_selection' || this.repeatMode === 'repeat_highlights') {
+      this.currentIndex = 0;
+    } else {
+      this.stop();
+      this.callbacks.onQueueFinished?.();
+      return;
+    }
+    if (this.state === 'playing') {
+      this.cancelNativeSpeech();
+      this.speakCurrent();
+    } else {
+      this.callbacks.onVerseStart?.(this.queue[this.currentIndex], this.currentIndex, this.queue.length);
+    }
+  }
+
+  public prevVerse() {
+    if (this.queue.length === 0) return;
+    if (this.currentIndex > 0) {
+      this.currentIndex--;
+    } else {
+      this.currentIndex = 0;
+    }
+    if (this.state === 'playing') {
+      this.cancelNativeSpeech();
+      this.speakCurrent();
+    } else {
+      this.callbacks.onVerseStart?.(this.queue[this.currentIndex], this.currentIndex, this.queue.length);
+    }
+  }
+
+  private clearTimers() {
+    if (this.nextDelayTimerId !== null) {
+      window.clearTimeout(this.nextDelayTimerId);
+      this.nextDelayTimerId = null;
+    }
+  }
+
+  private cancelNativeSpeech() {
+    this.clearTimers();
+    if (this.isSupported()) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  private speakCurrent() {
+    const item = this.queue[this.currentIndex];
+    if (!item || this.state !== 'playing') return;
+
+    const token = ++this.sessionToken;
+    this.callbacks.onVerseStart?.(item, this.currentIndex, this.queue.length);
+
+    const utterance = new SpeechSynthesisUtterance(item.text);
+    utterance.rate = this.rate;
+    if (this.voiceUri) {
+      const voices = this.getVoices();
+      const matched = voices.find((v) => v.voiceURI === this.voiceUri);
+      if (matched) utterance.voice = matched;
+    }
+
+    utterance.onend = () => {
+      if (token !== this.sessionToken || this.state !== 'playing') return;
+      this.handleUtteranceComplete();
+    };
+
+    utterance.onerror = (ev) => {
+      if (token !== this.sessionToken) return;
+      if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+      this.state = 'idle';
+      this.callbacks.onStateChange?.('idle');
+      this.callbacks.onError?.(`Audio playback paused (${ev.error}).`);
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  private handleUtteranceComplete() {
+    if (this.state !== 'playing') return;
+
+    // Precision Repetition Rules:
+    if (this.repeatMode === 'repeat_one') {
+      // Strictly repeats ONLY the single active verse with configurable pause
+      const token = this.sessionToken;
+      this.nextDelayTimerId = window.setTimeout(() => {
+        if (token === this.sessionToken && this.state === 'playing') {
+          this.speakCurrent();
+        }
+      }, this.pauseMs);
+      return;
+    }
+
+    const isLast = this.currentIndex >= this.queue.length - 1;
+    if (!isLast) {
+      this.currentIndex++;
+      const token = this.sessionToken;
+      this.nextDelayTimerId = window.setTimeout(() => {
+        if (token === this.sessionToken && this.state === 'playing') {
+          this.speakCurrent();
+        }
+      }, 220);
+      return;
+    }
+
+    // Reached end of queue
+    if (
+      this.repeatMode === 'repeat_selection' ||
+      this.repeatMode === 'repeat_highlights' ||
+      this.repeatMode === 'repeat_chapter'
+    ) {
+      this.currentIndex = 0;
+      const token = this.sessionToken;
+      this.nextDelayTimerId = window.setTimeout(() => {
+        if (token === this.sessionToken && this.state === 'playing') {
+          this.speakCurrent();
+        }
+      }, this.pauseMs);
+      return;
+    }
+
+    if (this.repeatMode === 'continuous') {
+      this.callbacks.onQueueFinished?.();
+      return;
+    }
+
+    this.state = 'idle';
+    this.callbacks.onStateChange?.('idle');
+    this.callbacks.onQueueFinished?.();
+  }
+}
+
+export const audioEngine = new BibleAudioEngine();

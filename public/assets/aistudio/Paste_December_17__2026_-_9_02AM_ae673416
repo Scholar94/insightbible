@@ -1,0 +1,1538 @@
+# BIBLE INSIGHT
+## THE ULTIMATE INTERNATIONAL BIBLE READING, RESEARCH, STUDY AND THEOLOGICAL KNOWLEDGE ECOSYSTEM
+
+**Tagline:** Discover the Word. Understand the Truth.
+
+**Project Type:** Premium, Cross-Platform, Offline-First Bible Application and Theological Research Platform.
+
+**Development Standard:** International Enterprise-Grade Software Engineering.
+
+**Primary Requirement:** 100% free essential functionality, no credit card, no subscriptions, no paid APIs and no hidden charges.
+
+---
+
+# PART 1: PROJECT VISION AND DEVELOPMENT MISSION
+
+Act as an elite multidisciplinary software development team comprising:
+
+- Principal Software Architect.
+- Senior Full-Stack Developer.
+- React and TypeScript Specialist.
+- Progressive Web Application Engineer.
+- UI/UX and Product Designer.
+- Biblical Languages Research Specialist.
+- Hebrew and Greek Linguistic Researcher.
+- Biblical Theology Researcher.
+- Database Architect.
+- Software Security Engineer.
+- Accessibility Specialist.
+- Quality Assurance Engineer.
+
+Your assignment is to design, develop, test, optimise and deploy a complete application called BIBLE INSIGHT.
+
+BIBLE INSIGHT must be a comprehensive digital Bible library, Bible research laboratory, theological study platform, audio Bible, personal Scripture journal and Christian educational resource.
+
+The application must provide an integrated experience where users can read Scripture, compare translations, investigate original-language meanings, explore biblical references, listen to Scripture, highlight verses, create notes, prepare sermons, memorise Scriptures and conduct advanced biblical research.
+
+This must be a genuinely functional product.
+
+Do not create merely a landing page, dashboard prototype, visual demonstration or collection of non-functional buttons.
+
+Every implemented feature must have a functioning backend or local processing mechanism appropriate to its purpose.
+
+The application must be usable internationally and accessible across different devices, screen sizes, operating systems and supported browsers.
+
+# PART 2: NON-NEGOTIABLE ZERO-COST POLICY
+
+This requirement overrides every architectural or development preference.
+
+The entire application must be designed around technologies, resources and services that can be used without a credit card.
+
+STRICTLY PROHIBITED:
+
+1. Paid API dependencies.
+2. Paid AI API dependencies.
+3. Subscription requirements.
+4. Premium-only essential features.
+5. Paid Bible database subscriptions.
+6. Paid text-to-speech services.
+7. Paid authentication dependencies.
+8. Paid database dependencies.
+9. Paid file storage dependencies.
+10. Paid hosting dependencies.
+11. Trial services that require payment after the trial.
+12. Hidden usage charges.
+13. Mandatory billing account creation.
+14. Credit-card verification requirements.
+15. Artificial restrictions that prevent users from accessing essential features.
+
+Use:
+- Free and open-source software.
+- Public-domain Bible translations.
+- Appropriately licensed biblical datasets.
+- Browser-native capabilities.
+- Local device storage.
+- Open-source processing libraries.
+- Free hosting tiers.
+- Downloadable resources.
+- Offline-first application architecture.
+
+Where a service offers a limited free tier, document its limitations and provide a self-contained alternative wherever possible.
+
+Do not claim unlimited free hosting, storage or synchronisation where the provider imposes limits.
+
+If a feature cannot be implemented entirely free, provide the best legitimate free alternative. Never silently introduce a paid dependency.
+
+There must be no payment gateway, subscription page, premium membership or billing dashboard.
+
+# PART 3: BRAND IDENTITY AND PREMIUM DESIGN SYSTEM
+
+Create a sophisticated international brand identity.
+
+Application name: BIBLE INSIGHT.
+
+Tagline: Discover the Word. Understand the Truth.
+
+Brand personality:
+- Elegant.
+- Spiritual.
+- Scholarly.
+- Trustworthy.
+- Timeless.
+- Sophisticated.
+- Accessible.
+- International.
+
+### Colour palette
+
+Primary:
+- Deep navy.
+- Royal blue.
+- Midnight blue.
+
+Secondary:
+- Warm gold.
+- Champagne gold.
+- Ivory.
+- White.
+- Soft beige.
+
+Additional reading themes:
+- Sepia.
+- Dark charcoal.
+- Warm neutral.
+
+### Design requirements
+
+Create a luxury interface with:
+- Elegant typography.
+- Excellent visual hierarchy.
+- Beautiful reading layouts.
+- Premium icons.
+- Consistent spacing.
+- Smooth transitions.
+- Refined shadows.
+- Subtle animations.
+- Professional cards.
+- Responsive layouts.
+- Beautiful empty states.
+- Attractive loading screens.
+- Clear navigation.
+- Accessible contrast.
+- Consistent design components.
+
+Do not overcrowd the reading interface.
+
+Provide a premium dashboard, responsive desktop sidebar, mobile bottom navigation and tablet-optimised navigation.
+
+The interface must be professional enough to compete visually with internationally recognised Bible applications and digital research platforms.
+
+# PART 4: CROSS-PLATFORM APPLICATION ARCHITECTURE
+
+Build BIBLE INSIGHT as an offline-first Progressive Web Application.
+
+It must support installation and use on:
+
+1. Android phones.
+2. Android tablets.
+3. iPhones.
+4. iPads.
+5. Windows computers.
+6. macOS computers.
+7. Linux computers.
+8. Supported desktop browsers.
+9. Supported mobile browsers.
+
+### Recommended technology stack
+
+Frontend:
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+
+Application architecture:
+- Progressive Web Application.
+- Service Workers.
+- Web App Manifest.
+- IndexedDB.
+- Local storage where appropriate.
+- Modular application architecture.
+
+Audio:
+- Web Speech API.
+- Browser/device text-to-speech.
+- Free downloadable audio resources where licensing permits.
+
+Data processing:
+- Local search indexing.
+- Open-source parsing libraries.
+- Efficient data structures.
+- Offline datasets.
+
+Hosting:
+- GitHub.
+- GitHub Pages or an equivalent genuinely free static hosting option.
+
+Do not introduce unnecessary dependencies.
+
+The architecture must support future development into native mobile and desktop applications without requiring a complete redevelopment.
+
+# PART 5: COMPLETE BIBLE LIBRARY AND TRANSLATION MANAGEMENT
+
+Develop a comprehensive Bible library.
+
+### Initial Bible versions
+
+Integrate legally distributable editions, including:
+
+- World English Bible (WEB).
+- King James Version (KJV).
+- American Standard Version (ASV).
+- Young's Literal Translation (YLT).
+- Darby Bible Translation.
+- Other verified public-domain or appropriately licensed translations.
+
+Every translation must have accurate source attribution and licence information.
+
+Do not assume that a translation is freely redistributable merely because it can be downloaded.
+
+### Bible reading features
+
+Implement:
+- Complete Old Testament.
+- Complete New Testament.
+- All 66 canonical books in the standard Protestant collection.
+- Book selection.
+- Chapter selection.
+- Verse selection.
+- Previous and next chapter.
+- Previous and next book.
+- Quick Scripture navigation.
+- Recently read passages.
+- Reading history.
+- Bookmarks.
+- Last reading position.
+- Adjustable reading layout.
+- Full-screen reading.
+
+### Multiple-version comparison
+
+Allow users to:
+- Compare two translations.
+- Compare three translations.
+- Compare four translations.
+- Display parallel passages.
+- Switch versions instantly.
+- Compare differences in wording.
+- Highlight differences.
+- View translation notes where licensed data provides them.
+- Search across multiple versions.
+- Download translations for offline use.
+
+All versions must remain synchronised when navigating chapters and verses.
+
+# PART 6: ADVANCED ORIGINAL-LANGUAGE BIBLE RESEARCH
+
+This is one of the most important modules.
+
+Develop an advanced interlinear and lexical Bible research engine.
+
+Support:
+
+1. Biblical Hebrew.
+2. Biblical Aramaic.
+3. Koine Greek.
+4. Latin Vulgate comparison.
+
+The application must distinguish original-language texts from historical translations.
+
+Latin must not be incorrectly presented as the original language of the Old or New Testament.
+
+### Word-by-word investigation
+
+When a user taps any word in a Bible verse, open a detailed word-study interface.
+
+Display the following information wherever supported by verified source data:
+
+**A. English information**
+- English word.
+- English translation.
+- Contextual meaning.
+
+**B. Original-language information**
+- Original Hebrew or Greek script.
+- Original word form.
+- Transliteration.
+- Pronunciation guide.
+- Lemma.
+- Root word.
+- Strong's number.
+- Lexical definition.
+- Morphological information.
+- Grammatical category.
+- Tense where applicable.
+- Voice where applicable.
+- Mood where applicable.
+- Gender where applicable.
+- Number where applicable.
+- Case where applicable.
+- Etymology where supported.
+
+**C. Biblical occurrence information**
+- First occurrence.
+- Other occurrences.
+- Frequency in Scripture.
+- Books in which it appears.
+- Old Testament occurrences.
+- New Testament occurrences.
+- Related word forms.
+- Related root words.
+- Cross-references.
+
+**D. Latin comparison**
+- Latin Vulgate equivalent.
+- Latin spelling.
+- Latin grammatical information where available.
+- Latin lexical meaning.
+- Corresponding Greek or Hebrew term where supported.
+
+### Critical linguistic accuracy
+
+Distinguish between:
+
+1. First occurrence of the English translated word.
+2. First occurrence of the original inflected word form.
+3. First occurrence of the original-language lemma.
+4. First occurrence of the lexical root.
+
+These must never be confused.
+
+A word must be analysed according to its actual grammatical and contextual usage.
+
+Do not assign one universal meaning to a word when its meaning varies by context.
+
+Where multiple meanings exist, display the different senses and explain their contextual distinctions.
+
+Do not invent Strong's numbers, Greek or Hebrew spellings, transliterations, pronunciations, lexical definitions or etymologies.
+
+# PART 7: COMPLETE STRONG'S CONCORDANCE
+
+Build a comprehensive searchable concordance system.
+
+Support:
+- Strong's Hebrew numbers.
+- Strong's Greek numbers.
+- English word searches.
+- Hebrew script searches.
+- Greek script searches.
+- Transliteration searches.
+- Lemma searches.
+- Root-word searches.
+- Phrase searches.
+- Related-word searches.
+
+Display every available occurrence.
+
+Organise results by:
+- Testament.
+- Bible book.
+- Chapter.
+- Verse.
+- Translation.
+- Original-language word.
+- Strong's number.
+
+Allow users to open any occurrence immediately.
+
+Include word frequency, occurrence filters and export functionality.
+
+# PART 8: ADVANCED SCRIPTURE CROSS-REFERENCE SYSTEM
+
+Every Bible verse must have an integrated cross-reference engine.
+
+Display:
+- Direct references.
+- Parallel passages.
+- Related passages.
+- Old Testament quotations.
+- New Testament quotations.
+- Prophetic references.
+- Prophecy fulfilments.
+- Thematic references.
+- Historical connections.
+- Related biblical people.
+- Related biblical places.
+- Related events.
+
+Each reference must be clickable.
+
+### Scripture relationship explorer
+
+Create an interactive visual knowledge graph.
+
+Users should be able to:
+- Explore related verses.
+- Follow Scripture references.
+- Trace recurring themes.
+- Discover biblical quotations.
+- Connect Old Testament passages with New Testament passages.
+- Explore prophecies and their proposed fulfilments.
+- Identify related biblical events.
+
+Differentiate direct quotations, textual allusions, parallels and thematic relationships.
+
+Display source information and explain the nature of each relationship.
+
+Do not invent or automatically declare uncertain connections as established biblical facts.
+
+# PART 9: ADVANCED BIBLE CONCORDANCE SEARCH ENGINE
+
+Develop an intelligent Bible search system.
+
+Search options:
+- Exact word.
+- Exact phrase.
+- Partial word.
+- Scripture reference.
+- Book.
+- Chapter.
+- Testament.
+- Topic.
+- Strong's number.
+- Greek word.
+- Hebrew word.
+- Transliteration.
+- Latin expression.
+- Original-language lemma.
+- Related words.
+
+Implement:
+- AND.
+- OR.
+- NOT.
+- Exact phrase matching.
+- Search suggestions.
+- Search history.
+- Saved searches.
+- Search across translations.
+- Search within notes.
+- Search within highlighted passages.
+
+Provide filters for testament, book, version and language.
+
+Search must remain functional offline for downloaded resources.
+
+# PART 10: ADVANCED AUDIO BIBLE AND SCRIPTURE LISTENING
+
+Build a fully functional audio Bible system.
+
+### Reading capabilities
+
+Allow users to listen to:
+- An individual verse.
+- Multiple selected verses.
+- An entire chapter.
+- An entire book.
+- A complete Bible reading sequence.
+- Highlighted verses.
+- Custom Scripture collections.
+
+### Audio controls
+
+Implement:
+- Play.
+- Pause.
+- Resume.
+- Stop.
+- Previous verse.
+- Next verse.
+- Previous chapter.
+- Next chapter.
+- Playback speed.
+- Voice selection.
+- Reading progress.
+- Sleep timer.
+- Listening history.
+- Continue listening.
+- Background playback where supported.
+
+### Precision repetition system
+
+This functionality is mandatory.
+
+Provide:
+
+1. Repeat one verse.
+2. Repeat a selected group of verses.
+3. Repeat a highlighted group of verses.
+4. Repeat a chapter.
+5. Repeat a selected Scripture passage.
+6. Continuous reading mode.
+
+Examples:
+
+If a user selects John 3:16 and activates Repeat One, only John 3:16 must repeat.
+
+If a user selects John 3:16–18, only those three verses must repeat.
+
+If a user selects an entire chapter, that chapter must repeat.
+
+Allow users to stop repetition at any time.
+
+Provide configurable pauses between repetitions where supported.
+
+### Audio technology
+
+Use browser-native text-to-speech as the primary zero-cost reading engine.
+
+Support available device voices and languages.
+
+Do not promise identical voice availability across all devices.
+
+Implement proper playback handling, including browser limitations and speech cancellation.
+
+Where downloadable Bible audio is available, verify the licence before including it.
+
+# PART 11: BIBLE HIGHLIGHTING AND ANNOTATION SYSTEM
+
+Develop a complete personal Scripture highlighting engine.
+
+### Highlight colours
+
+- Yellow: Important revelations.
+- Green: Promises of God.
+- Blue: Instructions and commandments.
+- Pink: Love, mercy and compassion.
+- Orange: Warnings.
+- Purple: Prophecies.
+- Red: Personal emphasis.
+
+Allow users to:
+- Highlight individual verses.
+- Highlight multiple verses.
+- Highlight selected words.
+- Change highlight colours.
+- Add annotations.
+- Attach comments.
+- Remove highlights.
+- Search highlights.
+- Filter by colour.
+- Filter by book.
+- Filter by topic.
+- Export highlights.
+- Print highlighted passages.
+
+Highlights must persist across application restarts.
+
+Highlighting must remain associated with the correct Scripture reference even when the user changes Bible translations.
+
+# PART 12: PERSONAL BIBLE NOTEBOOK AND DIGITAL JOURNAL
+
+Create a powerful built-in notebook.
+
+Features:
+- Unlimited notebooks subject to available device storage.
+- Rich-text editor.
+- Bold.
+- Italics.
+- Underline.
+- Headings.
+- Subheadings.
+- Bulleted lists.
+- Numbered lists.
+- Scripture insertion.
+- Multiple Scripture attachments.
+- Cross-reference insertion.
+- Tags.
+- Categories.
+- Automatic saving.
+- Search.
+- Editing.
+- Deletion.
+- Printing.
+- PDF export.
+- Word export.
+- Text export.
+
+Create default notebook categories:
+
+1. Personal Bible Study.
+2. Prayer and Fasting.
+3. Sermon Preparation.
+4. Teachings of Jesus.
+5. Holy Spirit.
+6. Grace and Mercy.
+7. Biblical Prophecies.
+8. Biblical Characters.
+9. Theological Research.
+10. Personal Reflections.
+
+Users must also create custom notebooks and folders.
+
+# PART 13: BIBLICAL DICTIONARY AND ENCYCLOPAEDIA
+
+Develop a searchable biblical reference library.
+
+Cover:
+- Biblical people.
+- Biblical places.
+- Biblical events.
+- Biblical names.
+- Biblical objects.
+- Biblical customs.
+- Biblical traditions.
+- Biblical plants.
+- Biblical animals.
+- Biblical festivals.
+- Biblical measurements.
+- Biblical currencies.
+- Biblical geography.
+- Biblical history.
+- Biblical symbols.
+
+### People profiles
+
+Include:
+- Name.
+- Meaning of name.
+- Family background where documented.
+- Historical context.
+- Biblical references.
+- Major events.
+- Related people.
+- Lessons from their lives.
+
+### Places profiles
+
+Include:
+- Name.
+- Geographical location.
+- Historical significance.
+- Biblical significance.
+- Related events.
+- Related characters.
+- Scripture references.
+- Map location where available.
+
+Provide citations and distinguish biblical text from historical interpretation.
+
+# PART 14: BIBLE BOOK INTRODUCTIONS AND CHAPTER STUDY
+
+Provide a comprehensive introduction for every Bible book.
+
+Include:
+- Author attribution and scholarly uncertainty.
+- Historical background.
+- Intended audience.
+- Main purpose.
+- Themes.
+- Literary structure.
+- Historical setting.
+- Key events.
+- Key characters.
+- Important Scriptures.
+- Connections with other books.
+
+### Chapter study
+
+For every chapter, provide where supported:
+- Chapter overview.
+- Summary.
+- Major events.
+- Important verses.
+- Key teachings.
+- Main themes.
+- Cross-references.
+- Original-language insights.
+- Historical background.
+
+Distinguish source-based summaries from interpretations.
+
+# PART 15: THEMATIC BIBLE STUDY LIBRARY
+
+Build an extensive searchable topical Bible library.
+
+Include topics such as:
+
+- Faith.
+- Love.
+- Grace.
+- Mercy.
+- Salvation.
+- Redemption.
+- Justification.
+- Sanctification.
+- Holiness.
+- Prayer.
+- Fasting.
+- Wisdom.
+- Knowledge.
+- Understanding.
+- The Holy Spirit.
+- Spiritual gifts.
+- Fruit of the Spirit.
+- Angels.
+- Spiritual warfare.
+- Prophecy.
+- Covenant.
+- Forgiveness.
+- Obedience.
+- Worship.
+- Giving.
+- Leadership.
+- Marriage.
+- Family.
+- Children.
+- Wealth.
+- Stewardship.
+- Eternal life.
+- Resurrection.
+- The Kingdom of God.
+- The second coming of Christ.
+
+Each topic must contain:
+- Definition.
+- Related Scriptures.
+- Supporting passages.
+- Related topics.
+- Original-language study.
+- Cross-references.
+- Personal study notes.
+
+# PART 16: BIBLE READING PLANS AND PROGRESS TRACKING
+
+Create ready-made reading plans.
+
+Include:
+- Bible in 30 days.
+- Bible in 90 days.
+- Bible in 180 days.
+- Bible in one year.
+- New Testament in 30 days.
+- Psalms and Proverbs.
+- Chronological Bible reading.
+- Life of Jesus.
+- Prayer and fasting.
+- Bible for beginners.
+- Topical reading plans.
+
+Allow users to create custom reading plans.
+
+Implement:
+- Daily reading assignments.
+- Completion tracking.
+- Reading streaks.
+- Calendar.
+- Reading history.
+- Progress percentages.
+- Daily reminders.
+- Missed reading notifications.
+- Plan completion statistics.
+
+Allow users to pause, resume and restart reading plans.
+
+# PART 17: BIBLICAL MAPS AND HISTORICAL TIMELINES
+
+Build an interactive biblical geography and history centre.
+
+### Maps
+
+Include:
+- Ancient biblical lands.
+- Jerusalem.
+- Bethlehem.
+- Nazareth.
+- Galilee.
+- Judea.
+- Samaria.
+- Egypt.
+- Babylon.
+- Assyria.
+- Mount Sinai.
+- Jordan River.
+- The twelve tribes of Israel.
+- Paul's missionary journeys.
+- Jesus' ministry locations.
+- The Exodus journey.
+- The seven churches of Revelation.
+
+### Timelines
+
+Cover:
+- Biblical creation narrative.
+- Patriarchal period.
+- Abraham.
+- Isaac.
+- Jacob.
+- Joseph.
+- Moses.
+- Exodus.
+- Judges.
+- United monarchy.
+- Divided kingdoms.
+- Prophets.
+- Exile.
+- Return from exile.
+- Life and ministry of Jesus.
+- Early Church.
+- Apostolic period.
+
+Allow users to explore events, locations, historical context and connected Scripture passages.
+
+Clearly label disputed historical chronologies and approximate dates.
+
+# PART 18: SERMON PREPARATION AND MINISTRY CENTRE
+
+Create a professional sermon and teaching workspace.
+
+Features:
+- Sermon editor.
+- Bible study editor.
+- Teaching outline builder.
+- Scripture insertion.
+- Cross-reference insertion.
+- Introduction.
+- Main points.
+- Subpoints.
+- Illustrations.
+- Explanations.
+- Practical applications.
+- Conclusion.
+- Personal observations.
+- Supporting references.
+- Sermon categories.
+- Sermon library.
+- Search.
+- Automatic saving.
+- PDF export.
+- Word export.
+- Printing.
+
+Create templates for:
+- Sunday sermons.
+- Midweek Bible studies.
+- Youth teachings.
+- Prayer meetings.
+- Evangelism.
+- Discipleship.
+- Leadership training.
+- Christian education.
+
+Allow pastors and teachers to create reusable sermon templates.
+
+# PART 19: SCRIPTURE MEMORISATION AND BIBLE QUIZZES
+
+Develop an interactive Bible memorisation system.
+
+Features:
+- Daily memory verses.
+- Flashcards.
+- Hide-and-reveal.
+- Missing-word exercises.
+- Multiple-choice questions.
+- Verse completion.
+- Listen-and-repeat.
+- Personal verse collections.
+- Memorisation tracking.
+- Revision schedules.
+- Progress reports.
+
+### Bible quiz centre
+
+Provide quizzes covering:
+- Old Testament.
+- New Testament.
+- Bible characters.
+- Biblical history.
+- Geography.
+- Prophecies.
+- Parables.
+- Teachings of Jesus.
+- Books of the Bible.
+- Biblical events.
+
+Include:
+- Beginner.
+- Intermediate.
+- Advanced.
+- Expert.
+
+Provide explanations and supporting Scripture references for answers.
+
+Do not generate false Bible facts.
+
+# PART 20: DEVOTIONAL, PRAYER AND PERSONAL SPIRITUAL JOURNAL
+
+### Daily devotional
+
+Provide:
+- Daily Scripture.
+- Daily reflection.
+- Study question.
+- Practical application.
+- Prayer point.
+- Supporting Scriptures.
+
+Use verified, properly licensed devotional content or original clearly identified material.
+
+### Prayer journal
+
+Allow users to:
+- Record prayer requests.
+- Categorise prayer requests.
+- Record prayer dates.
+- Track answered prayers.
+- Add personal reflections.
+- Set reminders.
+- Create prayer lists.
+- Export prayer journals.
+
+Include optional daily prayer reminders.
+
+# PART 21: SCRIPTURE SHARING AND VERSE IMAGE CREATOR
+
+Build a beautiful Scripture sharing tool.
+
+Users must be able to:
+- Share Bible verses.
+- Share multiple verses.
+- Copy Scripture references.
+- Generate Scripture images.
+- Select backgrounds.
+- Select fonts.
+- Adjust text size.
+- Change text colours.
+- Add personal captions.
+- Add their own branding.
+- Download images.
+- Print Scripture cards.
+
+Provide professionally designed templates for:
+- Social media.
+- WhatsApp.
+- Instagram.
+- Facebook.
+- Church announcements.
+- Christian teaching.
+- Personal devotionals.
+
+Always display the correct Bible translation attribution.
+
+# PART 22: FAMILY AND PERSONAL BIBLE STUDY
+
+Include optional family study functionality.
+
+Allow users to:
+- Create family reading plans.
+- Create Scripture collections.
+- Share reading schedules.
+- Share selected notes where explicitly permitted.
+- Organise family devotional materials.
+- Track individual reading progress.
+
+Keep private notebooks and prayer journals private by default.
+
+# PART 23: ADVANCED PERSONALISATION AND ACCESSIBILITY
+
+Implement:
+- Light mode.
+- Dark mode.
+- Sepia mode.
+- Custom themes.
+- Adjustable font size.
+- Adjustable font family.
+- Adjustable line spacing.
+- Reading focus mode.
+- Full-screen reading.
+- Portrait layout.
+- Landscape layout.
+- Left-to-right text support.
+- Right-to-left text support.
+- Keyboard navigation.
+- Screen reader support.
+- Accessible controls.
+- High contrast.
+- Reduced motion preferences.
+- Accessible audio controls.
+
+Support international languages through properly licensed translation datasets and localisation files.
+
+# PART 24: PERSONAL LIBRARY AND CONTENT MANAGEMENT
+
+Create a personal library containing:
+
+- Bookmarks.
+- Highlights.
+- Notes.
+- Sermons.
+- Reading plans.
+- Memory verses.
+- Saved searches.
+- Scripture collections.
+- Prayer journals.
+- Study documents.
+- Downloaded Bible versions.
+- Reading history.
+
+Allow sorting, filtering, searching and organising.
+
+Include a storage management dashboard.
+
+Users must know how much storage is being used and be able to remove downloaded resources without accidentally deleting personal notes.
+
+# PART 25: USER ACCOUNTS, DATA BACKUP AND SYNCHRONISATION
+
+The application must work without compulsory registration.
+
+Support:
+
+**Guest mode**
+- Use essential application features immediately.
+- Save personal data locally.
+- Read downloaded Bible versions.
+- Study offline.
+
+**Optional account mode**
+- Optional email registration.
+- Secure login.
+- User profile.
+- Optional synchronisation.
+- Backup and restore.
+- Cross-device data transfer.
+- Account deletion.
+
+Provide manual backup and restore as a dependable zero-cost alternative to cloud storage.
+
+Support optional free-tier or self-hosted synchronisation only when no paid service is required.
+
+Never make users lose their notes, highlights or bookmarks during an application update.
+
+# PART 26: ADMINISTRATION AND BIBLE DATA MANAGEMENT
+
+Create a protected administration interface.
+
+Administrators should be able to manage:
+
+- Bible translations.
+- Translation metadata.
+- Language packs.
+- Word-study datasets.
+- Hebrew datasets.
+- Greek datasets.
+- Latin resources.
+- Strong's entries.
+- Concordance data.
+- Cross-reference datasets.
+- Dictionary entries.
+- Reading plans.
+- Devotional materials.
+- Quiz questions.
+- Application announcements.
+- Data attribution records.
+
+Provide:
+- Import tools.
+- Data validation.
+- Duplicate detection.
+- Error reporting.
+- Version management.
+- Backup.
+- Restore.
+- Licence verification.
+
+Protect administration routes and credentials.
+
+Do not expose administrator passwords or private credentials in frontend code.
+
+# PART 27: APPROVED BIBLICAL DATA SOURCES AND LICENSING
+
+Investigate and use suitable resources, including:
+
+- eBible.org.
+- World English Bible.
+- STEPBible-Data.
+- Open Scriptures.
+- CrossWire SWORD Project.
+- Other verifiable public-domain and open-licence biblical datasets.
+
+For every dataset, record:
+- Source.
+- Copyright holder.
+- Licence.
+- Attribution requirements.
+- Redistribution permission.
+- Modification permission.
+- Version.
+- Download location.
+- Date acquired.
+
+Verify the specific licence of every individual Bible version, audio file, dictionary, lexical database and commentary.
+
+Do not assume that all content within one repository has identical licensing.
+
+Never scrape copyrighted Bible applications or websites.
+
+Never redistribute restricted Bible translations without permission.
+
+# PART 28: OFFLINE-FIRST DATA ARCHITECTURE
+
+The application must remain functional without internet access after initial installation and resource downloads.
+
+Use IndexedDB for structured local data.
+
+Use Service Workers for application caching.
+
+Cache:
+- Application interface.
+- Bible translations.
+- Search indexes.
+- Concordance datasets.
+- Word-study datasets.
+- Cross-reference datasets.
+- Personal notes.
+- Highlights.
+- Bookmarks.
+- Reading progress.
+- Reading plans.
+- Personal library.
+
+Implement downloadable resource packages.
+
+Provide:
+- Download progress.
+- Pause and resume where supported.
+- Download verification.
+- Storage management.
+- Dataset updates.
+- Version compatibility.
+- Corruption detection.
+- Recovery procedures.
+
+Offline functionality must be tested in airplane mode.
+
+Do not make essential Bible reading or personal study dependent on an active internet connection.
+
+# PART 29: DATABASE DESIGN AND DATA RELATIONSHIPS
+
+Create a properly structured data model.
+
+Recommended entities include:
+
+- BibleVersion.
+- BibleBook.
+- BibleChapter.
+- BibleVerse.
+- OriginalLanguageWord.
+- LexicalEntry.
+- StrongNumber.
+- Morphology.
+- ConcordanceOccurrence.
+- CrossReference.
+- DictionaryEntry.
+- BiblicalPerson.
+- BiblicalPlace.
+- BiblicalEvent.
+- TimelineEvent.
+- ReadingPlan.
+- ReadingProgress.
+- Highlight.
+- Annotation.
+- Notebook.
+- Note.
+- Bookmark.
+- ScriptureCollection.
+- AudioPlaybackState.
+- PrayerRequest.
+- Sermon.
+- Quiz.
+- MemoryVerse.
+- UserPreference.
+- BackupMetadata.
+
+Use stable identifiers for Bible books, chapters, verses, words and lexical records.
+
+Support reliable relationships between translations, original-language records and Scripture references.
+
+Prevent duplicate records and inconsistent Scripture references.
+
+Use versioned datasets and database migration procedures.
+
+# PART 30: SECURITY, PRIVACY AND DATA PROTECTION
+
+Implement:
+- Secure application architecture.
+- Safe input validation.
+- Protected administration.
+- Secure account handling.
+- Safe file imports.
+- Data integrity checks.
+- Privacy settings.
+- Export and deletion controls.
+- Local backup.
+- Recovery procedures.
+
+Do not sell personal information.
+
+Do not introduce unnecessary tracking.
+
+Do not expose personal notes or prayer journals.
+
+Do not embed private API keys in frontend source code.
+
+Explain the difference between locally stored data and optional cloud-synchronised data.
+
+# PART 31: INTERNATIONAL PERFORMANCE AND ACCESSIBILITY
+
+Optimise for:
+- Low-end Android phones.
+- Limited RAM.
+- Slow internet.
+- Limited data bundles.
+- Older computers.
+- Tablets.
+- Different screen sizes.
+- Different browser capabilities.
+
+Use:
+- Lazy loading.
+- Efficient indexing.
+- Pagination.
+- Optimised search.
+- Compressed assets.
+- Caching.
+- Modular imports.
+- Background processing where supported.
+
+The application must remain fast even when the user has downloaded a large Bible library.
+
+# PART 32: TESTING AND QUALITY ASSURANCE
+
+Do not mark any feature complete merely because the interface has been created.
+
+Test the actual functionality.
+
+### Bible testing
+- Every book opens correctly.
+- Every chapter opens correctly.
+- Verse navigation works.
+- Bible versions compare accurately.
+- Translation switching works.
+- Bible search returns correct results.
+
+### Original-language testing
+- Hebrew search works.
+- Greek search works.
+- Latin comparison works.
+- Strong's numbers resolve correctly.
+- Morphological records match the appropriate word forms.
+- First-occurrence calculations are accurate.
+- Concordance occurrence lists are verified.
+
+### Cross-reference testing
+- Every displayed reference exists.
+- Reference navigation works.
+- Relationship categories are correctly labelled.
+
+### Audio testing
+- Verse reading works.
+- Chapter reading works.
+- Selected verse reading works.
+- Repeat-one-verse works.
+- Repeat-selected-verses works.
+- Repeat-chapter works.
+- Playback controls work.
+- Speech cancellation works.
+
+### Personal study testing
+- Highlights persist.
+- Notes persist.
+- Bookmarks persist.
+- Reading progress persists.
+- Search within notes works.
+- Export works.
+- Backup and restore work.
+
+### PWA testing
+- Installation works.
+- Offline reading works.
+- Offline notes work.
+- Offline highlights work.
+- Application updates work.
+- Storage management works.
+
+### Cross-device testing
+Test on:
+- Android.
+- iOS.
+- Windows.
+- macOS.
+- Linux.
+- Major supported browsers.
+
+Produce a detailed testing report.
+
+Resolve critical and major defects before deployment.
+
+# PART 33: DEVELOPMENT EXECUTION STRATEGY
+
+Build the application using the following development sequence.
+
+**PHASE 1: FOUNDATION**
+- Project setup.
+- Brand identity.
+- Responsive interface.
+- Dashboard.
+- Navigation.
+- Bible data model.
+- Bible reading engine.
+- Initial translations.
+- Search.
+- Bookmarks.
+- PWA installation.
+
+**PHASE 2: BIBLE RESEARCH ENGINE**
+- Multiple-version comparison.
+- Hebrew.
+- Greek.
+- Latin comparison.
+- Strong's numbers.
+- Word-by-word analysis.
+- Concordance.
+- Cross-references.
+- Scripture relationship explorer.
+
+**PHASE 3: PERSONAL STUDY**
+- Highlighting.
+- Notebook.
+- Annotations.
+- Personal collections.
+- Reading plans.
+- Reading history.
+- Progress tracking.
+
+**PHASE 4: AUDIO SYSTEM**
+- Bible text-to-speech.
+- Voice selection.
+- Playback controls.
+- Verse repetition.
+- Selected passage repetition.
+- Chapter repetition.
+- Sleep timer.
+
+**PHASE 5: REFERENCE LIBRARY**
+- Bible dictionary.
+- Encyclopaedia.
+- People.
+- Places.
+- Events.
+- Chapter summaries.
+- Book introductions.
+- Topical studies.
+
+**PHASE 6: EDUCATIONAL AND MINISTRY TOOLS**
+- Sermon preparation.
+- Bible teaching workspace.
+- Scripture memorisation.
+- Bible quizzes.
+- Devotional.
+- Prayer journal.
+
+**PHASE 7: VISUAL RESEARCH**
+- Biblical maps.
+- Historical timelines.
+- Scripture relationship visualisation.
+- Scripture image creator.
+
+**PHASE 8: PRODUCTION**
+- Offline optimisation.
+- Data integrity.
+- Security.
+- Accessibility.
+- Cross-platform testing.
+- Backup and recovery.
+- Deployment.
+- Documentation.
+
+Do not abandon an unfinished module merely to proceed to the next phase.
+
+# PART 34: REQUIRED PROJECT STRUCTURE
+
+Organise the source code into maintainable modules.
+
+Suggested structure:
+
+src/
+- app/
+- components/
+- layouts/
+- pages/
+- modules/
+  - bible-reader/
+  - bible-versions/
+  - parallel-bible/
+  - word-study/
+  - greek-study/
+  - hebrew-study/
+  - latin-study/
+  - concordance/
+  - cross-references/
+  - audio-bible/
+  - highlighting/
+  - notebooks/
+  - dictionary/
+  - encyclopaedia/
+  - reading-plans/
+  - memorisation/
+  - quizzes/
+  - devotionals/
+  - prayer-journal/
+  - sermon-centre/
+  - maps/
+  - timelines/
+  - scripture-sharing/
+  - personal-library/
+  - backup/
+  - settings/
+  - administration/
+- database/
+- data/
+- hooks/
+- services/
+- utilities/
+- styles/
+- types/
+
+public/
+- icons/
+- images/
+- manifest/
+- offline-assets/
+
+Also provide:
+- README.
+- Installation guide.
+- Deployment guide.
+- Database documentation.
+- Dataset licence registry.
+- Testing documentation.
+
+# PART 35: FINAL DELIVERY REQUIREMENTS
+
+Deliver a complete and functioning application.
+
+Required deliverables:
+
+1. Full source code.
+2. Working responsive application.
+3. Installable PWA.
+4. Android-compatible installation.
+5. iOS-compatible installation through supported browsers.
+6. Windows-compatible installation.
+7. macOS-compatible installation.
+8. Linux-compatible installation.
+9. Offline functionality.
+10. Bible datasets.
+11. Word-study datasets.
+12. Concordance datasets.
+13. Cross-reference datasets.
+14. Database schema.
+15. Administration tools.
+16. Backup and recovery tools.
+17. Complete documentation.
+18. Licence and attribution registry.
+19. Testing report.
+20. Deployment instructions.
+21. User guide.
+
+Provide clear instructions for installing, running, testing, building and deploying the application.
+
+Do not claim that deployment or testing has succeeded unless it has actually been performed.
+
+# PART 36: STRICT ACCEPTANCE CRITERIA
+
+The project will only be considered successfully completed when:
+
+- The Bible opens and displays real Scripture.
+- Multiple translations work.
+- Translation comparison works.
+- Hebrew word analysis works with verified data.
+- Greek word analysis works with verified data.
+- Latin comparison works with verified data.
+- Strong's concordance works.
+- First-occurrence research works accurately.
+- Cross-references work.
+- Audio reading works.
+- Repeating a single verse works.
+- Repeating selected verses works.
+- Repeating a chapter works.
+- Highlights save correctly.
+- Personal notes save correctly.
+- Bookmarks work.
+- Reading plans work.
+- Search works.
+- Offline reading works.
+- Offline personal study works.
+- The PWA can be installed.
+- Backup and restoration work.
+- All essential functionality remains free.
+- No credit card is required.
+- No paid API is required.
+- No subscription is required.
+- No essential feature is a placeholder.
+
+# PART 37: FINAL PROFESSIONAL DEVELOPMENT DIRECTIVE
+
+Build BIBLE INSIGHT as a unified, premium, international Bible reading, biblical research, theological education and personal Scripture study ecosystem.
+
+The application must combine exceptional design with biblical accuracy, reliable data, advanced functionality, accessibility, privacy, performance and complete offline capability.
+
+Prioritise functionality over visual decoration, but never compromise the luxury design standard.
+
+Do not use fabricated Bible data.
+
+Do not create fake research results.
+
+Do not leave non-functional buttons.
+
+Do not silently omit requested features.
+
+Do not replace actual functionality with demonstrations.
+
+Do not introduce paid services.
+
+Do not stop after creating the dashboard.
+
+When a resource is unavailable, document the limitation honestly and provide a legitimate alternative.
+
+When a technical limitation exists, implement the best supported alternative and clearly document it.
+
+Build, test, debug, optimise and integrate every module.
+
+The final product must be suitable for ordinary Bible readers, pastors, ministers, theologians, Bible teachers, Christian educators, researchers, students and serious Scripture students around the world.
+
+**ULTIMATE OBJECTIVE:**
+
+Create one of the most comprehensive, accessible, beautifully designed and genuinely useful free Bible study ecosystems, bringing Bible reading, original-language research, concordance, cross-references, audio, personal study, teaching and biblical knowledge together in one application.
+
+**BIBLE INSIGHT — DISCOVER THE WORD. UNDERSTAND THE TRUTH.**
