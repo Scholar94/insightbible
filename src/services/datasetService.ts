@@ -301,7 +301,7 @@ export async function getDatasetsManifest(): Promise<{ datasets: DatasetManifest
   const db = await getDB();
   const cached = await db.get('kv', 'datasets_manifest');
   try {
-    const res = await fetch('/datasets/manifest.json');
+    const res = await fetch(`${import.meta.env.BASE_URL}datasets/manifest.json`);
     if (res.ok) {
       const json = await res.json();
       manifestCache = json;
@@ -341,7 +341,7 @@ export async function loadBibleVersion(versionId: string): Promise<BibleVersionD
     return fromDb;
   }
 
-  const res = await fetch(`/datasets/bibles/${versionId}.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/bibles/${versionId}.json`);
   if (!res.ok) {
     throw new Error(`Unable to load Bible translation ${versionId} (status ${res.status})`);
   }
@@ -480,7 +480,7 @@ export async function loadBookInterlinear(
   const bk = BOOK_MAP.get(bookId);
   if (!bk) return {};
   const filename = `${String(bk.num).padStart(2, '0')}_${bk.id}.json`;
-  const res = await fetch(`/datasets/interlinear/${filename}`);
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/interlinear/${filename}`);
   if (!res.ok) return {};
   const data = (await res.json()) as { bookId: string; chapters: Record<string, Record<string, InterlinearWord[]>> };
   await db.put('interlinear', {
@@ -507,7 +507,7 @@ export async function loadBookCrossRefs(
   const bk = BOOK_MAP.get(bookId);
   if (!bk) return {};
   const filename = `${String(bk.num).padStart(2, '0')}_${bk.id}.json`;
-  const res = await fetch(`/datasets/xrefs/${filename}`);
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/xrefs/${filename}`);
   if (!res.ok) return {};
   const data = (await res.json()) as { bookId: string; refs: Record<string, Record<string, CrossRefRawTuple[]>> };
   await db.put('xrefs', {
@@ -543,7 +543,7 @@ export async function loadLexicon(lang: 'hebrew' | 'greek'): Promise<Record<stri
     return data;
   }
 
-  const res = await fetch(`/datasets/lexicons/${key}.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/lexicons/${key}.json`);
   if (!res.ok) return {};
   const text = await res.text();
   const parsed = JSON.parse(text) as Record<string, LexicalEntry>;
@@ -566,7 +566,7 @@ export async function loadStrongsConcordanceIndex(): Promise<Record<string, Stro
     concordanceIndexCache = fromDb.data as Record<string, StrongsConcordanceEntry>;
     return concordanceIndexCache;
   }
-  const res = await fetch('/datasets/lexicons/strongs_concordance_index.json');
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/lexicons/strongs_concordance_index.json`);
   if (!res.ok) return {};
   const text = await res.text();
   const parsed = JSON.parse(text) as Record<string, StrongsConcordanceEntry>;
