@@ -301,7 +301,7 @@ export async function getDatasetsManifest(): Promise<{ datasets: DatasetManifest
   const db = await getDB();
   const cached = await db.get('kv', 'datasets_manifest');
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}datasets/manifest.json');
+    const res = await fetch(`${import.meta.env.BASE_URL}datasets/manifest.json`);
     if (res.ok) {
       const json = await res.json();
       manifestCache = json;
@@ -566,7 +566,7 @@ export async function loadStrongsConcordanceIndex(): Promise<Record<string, Stro
     concordanceIndexCache = fromDb.data as Record<string, StrongsConcordanceEntry>;
     return concordanceIndexCache;
   }
-  const res = await fetch(`${import.meta.env.BASE_URL}datasets/lexicons/strongs_concordance_index.json');
+  const res = await fetch(`${import.meta.env.BASE_URL}datasets/lexicons/strongs_concordance_index.json`);
   if (!res.ok) return {};
   const text = await res.text();
   const parsed = JSON.parse(text) as Record<string, StrongsConcordanceEntry>;
