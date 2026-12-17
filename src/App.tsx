@@ -53,7 +53,7 @@ import { SermonCentreView } from './modules/sermon-centre/SermonCentreView';
 import { SettingsAndBackupView } from './modules/settings/SettingsAndBackupView';
 import { HistoricalTimelinesView } from './modules/timelines/HistoricalTimelinesView';
 import { audioEngine, type AudioQueueItem } from './services/audioEngine';
-import { loadBibleVersion } from './services/datasetService';
+import { isOfflinePermittedVersion, loadBibleVersion } from './services/datasetService';
 import type { AppSection, AudioRepeatMode, UserPreferences } from './types';
 
 interface NavGroup {
@@ -164,8 +164,10 @@ export default function App() {
       setPrefs(loaded);
       setPrefsLoaded(true);
 
-      // Warm active version + WEB/KJV in background for immediate offline availability
-      loadBibleVersion(loaded.primaryVersion).catch(() => {});
+      // Warm active offline-permitted version + KJV/WEB in background for immediate offline availability
+      if (isOfflinePermittedVersion(loaded.primaryVersion)) {
+        loadBibleVersion(loaded.primaryVersion).catch(() => {});
+      }
       if (loaded.primaryVersion !== 'KJV') loadBibleVersion('KJV').catch(() => {});
       if (loaded.primaryVersion !== 'WEB') loadBibleVersion('WEB').catch(() => {});
     }
@@ -466,6 +468,7 @@ export default function App() {
               onSendToShare={handleSendToShare}
               onOpenParallel={() => setActiveSection('parallel')}
               onOpenCrossRefs={handleOpenCrossRefs}
+              onOpenAdmin={() => setActiveSection('admin')}
               activeAudioVerse={audioStatus.currentItem}
             />
           )}
@@ -475,6 +478,7 @@ export default function App() {
               prefs={prefs}
               onUpdatePrefs={handleUpdatePrefs}
               onNavigateRef={handleNavigateRef}
+              onOpenAdmin={() => setActiveSection('admin')}
             />
           )}
 

@@ -11,13 +11,16 @@ BIBLE INSIGHT is a unified, offline-first Progressive Web App (PWA) for Scriptur
 - **100% Zero-Cost Operation**: Zero paid APIs, zero subscriptions, zero credit-card requirements, and zero runtime LLM fees.
 - **Offline-First Storage**: All translations, Strong's lexicons, per-book interlinear records, cross-references, and personal study records are stored locally in browser **IndexedDB** (`bible_insight_offline_db`) and cached for offline use via **Service Worker** (`vite-plugin-pwa`).
 - **Real Verified Datasets**:
-  - **English & Historical Bible Translations (Public Domain)**:
-    - King James Version (`KJV`) — 31,102 verses
-    - World English Bible (`WEB`) — 31,102 verses
-    - American Standard Version (`ASV`) — 31,102 verses
-    - Young's Literal Translation (`YLT`) — 31,102 verses
-    - Darby Bible (`Darby`) — 31,102 verses
-    - Clementine Latin Vulgate (`VUL`, explicitly labelled as historical translation)
+  - **English & Historical Bible Translations (100% Free Public Domain / CC0)**:
+    - King James Version (`KJV`) — 31,102 verses (Public Domain)
+    - Berean Standard Bible (`BSB`, contemporary readable English) — 31,102 verses (CC0 1.0 Public Domain)
+    - World English Bible (`WEB`, modern English) — 31,102 verses (Public Domain)
+    - American King James Version (`AKJV`, modernized KJV vocabulary) — 31,102 verses (Public Domain)
+    - American Standard Version (`ASV`) — 31,102 verses (Public Domain)
+    - Young's Literal Translation (`YLT`) — 31,102 verses (Public Domain)
+    - Darby Bible (`Darby`) — 31,102 verses (Public Domain)
+    - Clementine Latin Vulgate (`VUL`, explicitly labelled as historical translation) — Public Domain
+    - *Authorised Publisher Translations (Online Only — Licence Required)*: `NLT` (Tyndale House), `NKJV` (Thomas Nelson / HarperCollins), `MSG` (NavPress) via `API.Bible` (`https://api.bible/`), and `TPT` (BroadStreet Publishing / Passion & Fire) via direct publisher API endpoint (`TPT_AUTHORIZED_ENDPOINT`). When publisher credentials are unconfigured, they display **"Licence Required"** and offline IndexedDB downloads remain disabled by copyright. BSB and AKJV remain built-in as free public-domain contemporary/modernized offline alternatives.
   - **Original-Language Interlinear & Lexicons (CC BY 4.0, STEPBible)**:
     - Hebrew & Aramaic Old Testament (`TAHOT`) + Hebrew Lexicon (`TBESH`)
     - Koine Greek New Testament (`TAGNT`) + Greek Lexicon (`TBESG`)
@@ -64,7 +67,13 @@ To build for production:
 npm run build
 ```
 
-This generates `/dist/` including the PWA Service Worker (`dist/sw.js`), Web App Manifest (`dist/manifest.webmanifest`), and static `/datasets/` assets.
+This generates `/dist/` including the PWA Service Worker (`dist/sw.js`), Web App Manifest (`dist/manifest.webmanifest`), and static `/datasets/` assets. Start the production Express server with:
+
+```bash
+NODE_ENV=production npm start
+```
+
+Configure optional server-side publisher credentials in `.env` (never prefixed with `VITE_`): `API_BIBLE_KEY`, `API_BIBLE_NLT_ID`, `API_BIBLE_NKJV_ID`, `API_BIBLE_MSG_ID`, `TPT_AUTHORIZED_ENDPOINT`, `TPT_API_KEY`, and `ADMIN_PASSCODE`.
 
 ---
 

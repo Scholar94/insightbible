@@ -14,7 +14,7 @@ import {
 import { BOOK_MAP, CANONICAL_BOOKS, formatRef } from '../../data/canonicalBooks';
 import { getDB } from '../../database/db';
 import { audioEngine, type AudioQueueItem } from '../../services/audioEngine';
-import { getChapterVerses, getSingleVerseText } from '../../services/datasetService';
+import { getChapterVerses, getSingleVerseText, TranslationAccessError } from '../../services/datasetService';
 import type { AudioRepeatMode, UserPreferences } from '../../types';
 
 interface AudioBibleViewProps {
@@ -46,6 +46,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const [sleepMins, setSleepMins] = useState<number>(0);
   const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
   const [highlightCount, setHighlightCount] = useState(0);
+  const [audioLicenceNotice, setAudioLicenceNotice] = useState<string | null>(null);
 
   const bookMeta = BOOK_MAP.get(bookId) || CANONICAL_BOOKS[0];
 
@@ -58,6 +59,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   }, []);
 
   useEffect(() => {
+    setAudioLicenceNotice(null);
     getChapterVerses(prefs.primaryVersion, bookId, chapter)
       .then((vs) => {
         setChapterVerses(vs);
@@ -65,7 +67,12 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
           setVerseEnd((prev) => Math.min(prev, vs.length));
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        setChapterVerses([]);
+        if (err instanceof TranslationAccessError) {
+          setAudioLicenceNotice(err.message);
+        }
+      });
     getDB()
       .then((db) => db.count('highlights'))
       .then(setHighlightCount)
@@ -132,6 +139,16 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
           Powered by zero-cost browser Web Speech API · Works offline with installed system voices (available voices vary by OS and browser)
         </p>
       </header>
+
+      {audioLicenceNotice && (
+        <div
+          role="alert"
+          className="rounded-xl border p-4 text-xs"
+          style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)', color: '#B45309' }}
+        >
+          <strong>Licence Required ({prefs.primaryVersion}):</strong> {audioLicenceNotice} Switch your reading version in the Bible Reader to KJV, BSB, or WEB for immediate offline audio.
+        </div>
+      )}
 
       {/* Live Playback Console */}
       <section

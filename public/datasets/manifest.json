@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-12-17T08:08:57.148Z",
+  "generatedAt": "2026-12-17T09:19:22.829Z",
   "totalCrossReferences": 432949,
   "booksCount": 66,
   "datasets": [
@@ -120,6 +120,32 @@
       "attribution": "Tyndale House Cambridge / STEPBible.org (CC BY 4.0)",
       "uniqueStrongs": 13618,
       "interlinearTotalBytes": 59307250
+    },
+    {
+      "id": "BSB",
+      "category": "bible",
+      "title": "Berean Standard Bible (BSB, Contemporary English)",
+      "path": "/datasets/bibles/BSB.json",
+      "bytes": 4099876,
+      "sha256": "a9edcfa173dcd7f3ca7697c5b870ba8b9a1afccc0792bfb313ca5ae9bd960919",
+      "language": "en",
+      "license": "Public Domain (CC0 1.0 Universal, 2023)",
+      "source": "https://berean.bible / https://github.com/scrollmapper/bible_databases",
+      "attribution": "The Holy Bible, Berean Standard Bible, BSB (Public Domain CC0)",
+      "verseCount": 31102
+    },
+    {
+      "id": "AKJV",
+      "category": "bible",
+      "title": "American King James Version (AKJV, Modernized KJV)",
+      "path": "/datasets/bibles/AKJV.json",
+      "bytes": 4327952,
+      "sha256": "8eebf26a9777b4861610b22155ea095bcb52cbe26b49a1135302900f9db54d7d",
+      "language": "en",
+      "license": "Public Domain (Michael Peter Engelbrite, 1999)",
+      "source": "https://github.com/scrollmapper/bible_databases",
+      "attribution": "American King James Version (1999, Public Domain)",
+      "verseCount": 31102
     }
   ]
 }

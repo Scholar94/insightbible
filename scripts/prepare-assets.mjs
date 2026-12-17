@@ -297,6 +297,22 @@ const SCROLLMAPPER_VERSIONS = [
     attribution: 'John Nelson Darby Translation (1890)',
   },
   {
+    id: 'BSB',
+    title: 'Berean Standard Bible (BSB, Contemporary English)',
+    language: 'en',
+    license: 'Public Domain (CC0 1.0 Universal, 2023)',
+    source: 'https://berean.bible / https://github.com/scrollmapper/bible_databases',
+    attribution: 'The Holy Bible, Berean Standard Bible, BSB (Public Domain CC0)',
+  },
+  {
+    id: 'AKJV',
+    title: 'American King James Version (AKJV, Modernized KJV)',
+    language: 'en',
+    license: 'Public Domain (Michael Peter Engelbrite, 1999)',
+    source: 'https://github.com/scrollmapper/bible_databases',
+    attribution: 'American King James Version (1999, Public Domain)',
+  },
+  {
     id: 'VulgClementine',
     title: 'Latin Vulgate (Clementine, 1592)',
     language: 'la',

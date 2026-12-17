@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Bookmark, History, Search, ArrowRight } from 'lucide-react';
-import { CANONICAL_BOOKS, formatRef } from '../../data/canonicalBooks';
+import { AlertTriangle, Bookmark, History, Search, ArrowRight } from 'lucide-react';
+import { CANONICAL_BOOKS, formatRef, parseRefString } from '../../data/canonicalBooks';
 import { getDB } from '../../database/db';
-import { searchBibleText, type BibleSearchResult } from '../../services/datasetService';
-import type { HighlightRecord, NoteRecord, SavedSearchRecord } from '../../types';
-import { AVAILABLE_VERSIONS } from '../bible-reader/BibleReaderView';
+import {
+  DEFAULT_TRANSLATION_CATALOG,
+  fetchTranslationRegistry,
+  searchBibleText,
+  TranslationAccessError,
+  type BibleSearchResult,
+} from '../../services/datasetService';
+import type { HighlightRecord, NoteRecord, SavedSearchRecord, TranslationMetadata } from '../../types';
 
 interface AdvancedSearchViewProps {
   primaryVersion: string;
@@ -17,6 +22,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
   onNavigateRef,
   onOpenConcordance,
 }) => {
+  const [catalog, setCatalog] = useState<TranslationMetadata[]>(DEFAULT_TRANSLATION_CATALOG);
   const [query, setQuery] = useState('');
   const [versionId, setVersionId] = useState(primaryVersion);
   const [testament, setTestament] = useState<'ALL' | 'OT' | 'NT'>('ALL');
@@ -26,12 +32,15 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
   const [results, setResults] = useState<BibleSearchResult[]>([]);
   const [totalMatches, setTotalMatches] = useState(0);
   const [jumpTarget, setJumpTarget] = useState<{ bookId: string; chapter: number; verse: number } | null>(null);
+  const [searchAttribution, setSearchAttribution] = useState('');
+  const [searchLicenceError, setSearchLicenceError] = useState<TranslationAccessError | null>(null);
   const [noteMatches, setNoteMatches] = useState<NoteRecord[]>([]);
   const [highlightMatches, setHighlightMatches] = useState<HighlightRecord[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedSearchRecord[]>([]);
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {
+    fetchTranslationRegistry().then(setCatalog).catch(() => {});
     getDB()
       .then((db) => db.getAll('savedSearches'))
       .then((rows) => setSavedSearches(rows.reverse()))
@@ -42,16 +51,12 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
     const q = (overrideQuery ?? query).trim();
     if (!q) return;
     setSearching(true);
+    setSearchLicenceError(null);
+    setSearchAttribution('');
     try {
-      const [bibleRes, db] = await Promise.all([
-        searchBibleText({ query: q, versionId, testament, bookId, exactWord, limit: 150 }),
-        getDB(),
-      ]);
-      setResults(bibleRes.results);
-      setTotalMatches(bibleRes.totalMatches);
-      setJumpTarget(bibleRes.jumpTarget);
-
-      // Search inside personal notes & highlights offline
+      const db = await getDB();
+      // Always search local notes/highlights & parse reference jump even if commercial translation search awaits licence
+      setJumpTarget(parseRefString(q));
       const qLow = q.toLowerCase();
       const [allNotes, allHighlights] = await Promise.all([db.getAll('notes'), db.getAll('highlights')]);
       setNoteMatches(
@@ -66,6 +71,18 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             (h.topic && h.topic.toLowerCase().includes(qLow))
         )
       );
+
+      const bibleRes = await searchBibleText({ query: q, versionId, testament, bookId, exactWord, limit: 150 });
+      setResults(bibleRes.results);
+      setTotalMatches(bibleRes.totalMatches);
+      setJumpTarget(bibleRes.jumpTarget);
+      setSearchAttribution(bibleRes.copyrightAttribution || '');
+    } catch (err) {
+      setResults([]);
+      setTotalMatches(0);
+      if (err instanceof TranslationAccessError) {
+        setSearchLicenceError(err);
+      }
     } finally {
       setSearching(false);
     }
@@ -145,9 +162,9 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             className="rounded-lg border px-2.5 py-1.5"
             style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}
           >
-            {AVAILABLE_VERSIONS.map((v) => (
+            {catalog.map((v) => (
               <option key={v.id} value={v.id}>
-                {v.id} — {v.name}
+                {v.id} — {v.name} {v.availability === 'licence_required' ? '(Licence Required)' : ''}
               </option>
             ))}
           </select>
@@ -191,6 +208,32 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-5xl mx-auto w-full">
+        {searchLicenceError && (
+          <div
+            className="rounded-xl border p-4 space-y-2 text-xs"
+            style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)' }}
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: '#B45309' }}>
+              <AlertTriangle className="w-4 h-4" />
+              Licence Required for {searchLicenceError.versionId} Search ({searchLicenceError.publisher})
+            </div>
+            <p style={{ color: 'var(--text-primary)' }}>{searchLicenceError.message}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {['BSB', 'KJV', 'WEB'].map((alt) => (
+                <button
+                  key={alt}
+                  type="button"
+                  onClick={() => setVersionId(alt)}
+                  className="rounded border px-2.5 py-1 font-semibold cursor-pointer"
+                  style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}
+                >
+                  Search in {alt} instead
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {jumpTarget && (
           <div className="rounded-xl border p-4 flex items-center justify-between gap-4" style={{ borderColor: 'var(--accent-gold)', backgroundColor: 'var(--bg-subtle)' }}>
             <div>
@@ -303,6 +346,11 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 </button>
               ))}
             </div>
+            {searchAttribution && (
+              <div className="text-[11px] pt-2" style={{ color: 'var(--text-muted)' }}>
+                {searchAttribution}
+              </div>
+            )}
           </section>
         )}
       </div>

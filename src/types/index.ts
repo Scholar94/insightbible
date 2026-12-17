@@ -287,3 +287,35 @@ export interface DatasetManifestEntry {
   entryCount?: number;
   uniqueStrongs?: number;
 }
+
+export type TranslationAvailability = 'free_offline' | 'authorized_online' | 'licence_required';
+export type TranslationSourceType = 'public_domain_local' | 'api_bible' | 'publisher_direct';
+
+export interface TranslationMetadata {
+  id: string;
+  name: string;
+  shortLabel: string;
+  language: string;
+  publisher: string;
+  licenseType: string;
+  availability: TranslationAvailability;
+  sourceType: TranslationSourceType;
+  offlinePermitted: boolean;
+  cachePermitted: boolean;
+  enabled: boolean;
+  credentialsConfigured: boolean;
+  apiBibleId?: string;
+  copyrightAttribution: string;
+  quotationNotice: string;
+  licenceInstructions?: string;
+}
+
+export interface TranslationMetrics {
+  requests: number;
+  errors: number;
+  lastStatus: string;
+  lastLatencyMs: number | null;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+}
+

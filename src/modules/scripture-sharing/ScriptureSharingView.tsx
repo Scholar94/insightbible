@@ -1,9 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Download, Image as ImageIcon, Printer, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Copy, Download, Image as ImageIcon, Printer, RefreshCw } from 'lucide-react';
 import { formatRef, parseRefString } from '../../data/canonicalBooks';
-import { getChapterVerses } from '../../services/datasetService';
+import {
+  DEFAULT_TRANSLATION_CATALOG,
+  fetchTranslationRegistry,
+  getChapterVerses,
+  TranslationAccessError,
+} from '../../services/datasetService';
 import { escapeHtml, printDocumentView } from '../../services/exportBackupService';
-import { AVAILABLE_VERSIONS } from '../bible-reader/BibleReaderView';
+import type { TranslationMetadata } from '../../types';
 
 interface ScriptureSharingViewProps {
   primaryVersion: string;
@@ -121,12 +126,18 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
   const [branding, setBranding] = useState('BIBLE INSIGHT');
   const [presetId, setPresetId] = useState(CARD_PRESETS[0].id);
   const [themeId, setThemeId] = useState(CARD_THEMES[0].id);
+  const [catalog, setCatalog] = useState<TranslationMetadata[]>(DEFAULT_TRANSLATION_CATALOG);
   const [fontStyle, setFontStyle] = useState<'serif' | 'sans'>('serif');
   const [fontScale, setFontScale] = useState(1);
   const [loadingVerse, setLoadingVerse] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState('');
+  const [licenceNotice, setLicenceNotice] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    fetchTranslationRegistry().then(setCatalog).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (initialDraft) {
@@ -139,6 +150,7 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
 
   const loadScriptureRange = async (targetRef = refInput, targetVer = versionId) => {
     setLoadingVerse(true);
+    setLicenceNotice(null);
     try {
       const rangeMatch = targetRef.trim().match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
       if (rangeMatch) {
@@ -171,6 +183,10 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
             setRefInput(formatRef(parsed.bookId, parsed.chapter, parsed.verse));
           }
         }
+      }
+    } catch (err) {
+      if (err instanceof TranslationAccessError) {
+        setLicenceNotice(err.message);
       }
     } finally {
       setLoadingVerse(false);
@@ -299,9 +315,11 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
   };
 
   const handleCopyText = async () => {
-    const payload = `"${verseText.trim()}"\n— ${refInput} (${versionId})`;
+    const meta = catalog.find((c) => c.id === versionId);
+    const attrLine = meta && !meta.offlinePermitted ? `\n${meta.copyrightAttribution}` : '';
+    const payload = `"${verseText.trim()}"\n— ${refInput} (${versionId})${attrLine}`;
     await navigator.clipboard.writeText(payload);
-    setCopiedNotice('Copied formatted Scripture with attribution');
+    setCopiedNotice('Copied formatted Scripture with copyright attribution');
     setTimeout(() => setCopiedNotice(''), 2500);
   };
 
@@ -370,6 +388,17 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
         </div>
       )}
 
+      {licenceNotice && (
+        <div
+          role="alert"
+          className="rounded-lg border px-4 py-3 text-xs flex items-center gap-2"
+          style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)', color: '#B45309' }}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{licenceNotice}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Controls */}
         <div
@@ -413,9 +442,9 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
                 className="w-full rounded-lg border px-3 py-2 text-sm"
                 style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}
               >
-                {AVAILABLE_VERSIONS.map((v) => (
+                {catalog.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name}
+                    {v.name} {v.availability === 'licence_required' ? '(Licence Required)' : ''}
                   </option>
                 ))}
               </select>

@@ -13,8 +13,10 @@ import {
 } from 'lucide-react';
 import { getDB, getStorageSummary } from '../../database/db';
 import {
+  DEFAULT_TRANSLATION_CATALOG,
   downloadAllCoreOfflinePackages,
   downloadAllInterlinearAndXrefs,
+  fetchTranslationRegistry,
   removeBibleFromOfflineCache,
 } from '../../services/datasetService';
 import {
@@ -22,8 +24,7 @@ import {
   exportFullWorkspaceBackup,
   restoreWorkspaceBackup,
 } from '../../services/exportBackupService';
-import type { ReadingTheme, UserPreferences } from '../../types';
-import { AVAILABLE_VERSIONS } from '../bible-reader/BibleReaderView';
+import type { ReadingTheme, TranslationMetadata, UserPreferences } from '../../types';
 
 interface SettingsAndBackupViewProps {
   prefs: UserPreferences;
@@ -61,6 +62,7 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
   const [profileName, setProfileName] = useState(prefs.profileName || '');
   const [profileEmail, setProfileEmail] = useState(prefs.profileEmail || '');
   const [confirmClearPersonal, setConfirmClearPersonal] = useState(false);
+  const [catalog, setCatalog] = useState<TranslationMetadata[]>(DEFAULT_TRANSLATION_CATALOG);
 
   const refreshSummary = async () => {
     const s = await getStorageSummary();
@@ -69,6 +71,7 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
 
   useEffect(() => {
     refreshSummary();
+    fetchTranslationRegistry().then(setCatalog).catch(() => {});
   }, []);
 
   const handleDownloadCore = async () => {
@@ -80,7 +83,7 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
       await refreshSummary();
       setStatusMessage({
         type: 'ok',
-        text: 'All 6 Bible translations, Strong’s Hebrew/Greek lexicons, and the canonical concordance index are cached offline.',
+        text: 'All 8 Bible translations, Strong’s Hebrew/Greek lexicons, and the canonical concordance index are cached offline.',
       });
     } catch (err) {
       setStatusMessage({
@@ -480,7 +483,7 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
             style={{ backgroundColor: 'var(--accent-navy)', color: '#FFFFFF' }}
           >
             <Download className="w-4 h-4" />
-            Download All 6 Bibles + Lexicons (~43 MB)
+            Download All 8 Bibles + Lexicons (~51 MB)
           </button>
           <button
             type="button"
@@ -519,7 +522,7 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
                 <div style={{ color: 'var(--text-muted)' }}>Cached Bibles</div>
-                <div className="text-base font-semibold font-mono-data mt-0.5">{summary.cachedBibles.length} / 6</div>
+                <div className="text-base font-semibold font-mono-data mt-0.5">{summary.cachedBibles.length} / 8</div>
               </div>
               <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
                 <div style={{ color: 'var(--text-muted)' }}>Interlinear Books</div>
@@ -545,30 +548,66 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
             </div>
 
             <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border-hairline)' }}>
-              {AVAILABLE_VERSIONS.map((v) => {
-                const cached = summary.cachedBibles.find((b) => b.id === v.id);
-                return (
-                  <div key={v.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                    <div>
-                      <span className="font-semibold">{v.name}</span>
-                      <span className="ml-2" style={{ color: 'var(--text-muted)' }}>
-                        {cached ? `Cached (${formatBytes(cached.bytes)})` : 'Available on-demand'}
+              {catalog
+                .filter((v) => v.offlinePermitted)
+                .map((v) => {
+                  const cached = summary.cachedBibles.find((b) => b.id === v.id);
+                  return (
+                    <div key={v.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
+                      <div>
+                        <span className="font-semibold">{v.name}</span>
+                        <span className="ml-2" style={{ color: 'var(--text-muted)' }}>
+                          {cached ? `Cached (${formatBytes(cached.bytes)})` : 'Available offline on-demand'}
+                        </span>
+                      </div>
+                      {cachedBibleIds.has(v.id) && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBible(v.id)}
+                          className="inline-flex items-center gap-1 rounded border px-2.5 py-1 hover:opacity-80 cursor-pointer"
+                          style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Remove Cache
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+
+            <div className="rounded-lg border p-4 space-y-2" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
+              <div className="text-xs font-semibold">
+                Online-Only Publisher Translations (Offline Downloads Disabled by Copyright)
+              </div>
+              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                To comply with publisher agreements, NLT, NKJV, MSG, and TPT are never stored permanently in IndexedDB or Service Worker cache unless explicitly authorised.
+              </p>
+              <div className="divide-y rounded border" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}>
+                {catalog
+                  .filter((v) => !v.offlinePermitted)
+                  .map((v) => (
+                    <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <div>
+                        <span className="font-semibold">{v.name}</span>
+                        <span className="ml-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {v.publisher}
+                        </span>
+                      </div>
+                      <span
+                        className="font-mono-data text-[11px] rounded border px-2 py-0.5"
+                        style={{
+                          borderColor: v.availability === 'authorized_online' ? '#16A34A' : '#D97706',
+                          color: v.availability === 'authorized_online' ? '#15803D' : '#B45309',
+                        }}
+                      >
+                        {v.availability === 'authorized_online'
+                          ? 'Authorised Online Only'
+                          : 'Licence Required · Offline Disabled'}
                       </span>
                     </div>
-                    {cachedBibleIds.has(v.id) && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveBible(v.id)}
-                        className="inline-flex items-center gap-1 rounded border px-2.5 py-1 hover:opacity-80 cursor-pointer"
-                        style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Remove Cache
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+                  ))}
+              </div>
             </div>
           </div>
         )}

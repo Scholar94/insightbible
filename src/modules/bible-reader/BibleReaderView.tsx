@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   Bookmark,
   ChevronLeft,
@@ -8,6 +9,7 @@ import {
   Highlighter,
   Image as ImageIcon,
   Info,
+  KeyRound,
   Languages,
   Maximize2,
   Minimize2,
@@ -18,15 +20,23 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
-import { BOOK_MAP, CANONICAL_BOOKS, formatRef } from '../../data/canonicalBooks';
+import { BOOK_MAP, CANONICAL_BOOKS, formatRef, parseRefString } from '../../data/canonicalBooks';
 import { getDB } from '../../database/db';
-import { getChapterVerses, getVerseCrossRefs, loadBookInterlinear } from '../../services/datasetService';
+import {
+  DEFAULT_TRANSLATION_CATALOG,
+  fetchTranslationRegistry,
+  getChapterPayload,
+  getVerseCrossRefs,
+  loadBookInterlinear,
+  TranslationAccessError,
+} from '../../services/datasetService';
 import type {
   AudioRepeatMode,
   CrossRefTarget,
   HighlightColor,
   HighlightRecord,
   InterlinearWord,
+  TranslationMetadata,
   UserPreferences,
 } from '../../types';
 import { WordStudyDrawer } from '../word-study/WordStudyDrawer';
@@ -47,14 +57,14 @@ export const HIGHLIGHT_COLORS: {
   { id: 'red', label: 'Red', meaning: 'Personal emphasis', bg: 'rgba(248, 113, 113, 0.24)', border: '#DC2626' },
 ];
 
-export const AVAILABLE_VERSIONS = [
-  { id: 'KJV', name: 'King James Version (KJV)', lang: 'English' },
-  { id: 'WEB', name: 'World English Bible (WEB)', lang: 'English' },
-  { id: 'ASV', name: 'American Standard Version (ASV)', lang: 'English' },
-  { id: 'YLT', name: "Young's Literal Translation (YLT)", lang: 'English' },
-  { id: 'Darby', name: 'Darby Bible (Darby)', lang: 'English' },
-  { id: 'VUL', name: 'Latin Vulgate (Clementine)', lang: 'Latin (Historical Translation)' },
-];
+export const AVAILABLE_VERSIONS = DEFAULT_TRANSLATION_CATALOG.map((t) => ({
+  id: t.id,
+  name: t.name,
+  lang: t.language,
+  offlinePermitted: t.offlinePermitted,
+  publisher: t.publisher,
+  copyrightAttribution: t.copyrightAttribution,
+}));
 
 interface BibleReaderViewProps {
   prefs: UserPreferences;
@@ -69,6 +79,7 @@ interface BibleReaderViewProps {
   onSendToShare: (refStr: string, verseText: string, versionId: string) => void;
   onOpenParallel: () => void;
   onOpenCrossRefs: (bookId: string, chapter: number, verse: number) => void;
+  onOpenAdmin?: () => void;
   activeAudioVerse?: { bookId: string; chapter: number; verse: number } | null;
 }
 
@@ -82,18 +93,24 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
   onSendToShare,
   onOpenParallel,
   onOpenCrossRefs,
+  onOpenAdmin,
   activeAudioVerse,
 }) => {
   const { activeBookId: bookId, activeChapter: chapter, activeVerse: targetVerse, primaryVersion: versionId } = prefs;
   const bookMeta = BOOK_MAP.get(bookId) || CANONICAL_BOOKS[0];
 
+  const [catalog, setCatalog] = useState<TranslationMetadata[]>(DEFAULT_TRANSLATION_CATALOG);
   const [verses, setVerses] = useState<{ verse: number; text: string }[]>([]);
+  const [chapterAttribution, setChapterAttribution] = useState('');
+  const [chapterQuotationNotice, setChapterQuotationNotice] = useState('');
   const [interlinearCh, setInterlinearCh] = useState<Record<string, InterlinearWord[]>>({});
   const [highlights, setHighlights] = useState<Record<number, HighlightRecord>>({});
   const [bookmarkedVerses, setBookmarkedVerses] = useState<Set<number>>(new Set());
   const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [licenceError, setLicenceError] = useState<TranslationAccessError | null>(null);
+  const [quickRefInput, setQuickRefInput] = useState('');
 
   const [showBookModal, setShowBookModal] = useState(false);
   const [showBookIntro, setShowBookIntro] = useState(false);
@@ -119,19 +136,31 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
   };
 
   useEffect(() => {
+    fetchTranslationRegistry().then(setCatalog).catch(() => {});
+  }, []);
+
+  const activeCatalogEntry = useMemo(
+    () => catalog.find((c) => c.id === versionId) || DEFAULT_TRANSLATION_CATALOG.find((c) => c.id === versionId),
+    [catalog, versionId]
+  );
+
+  useEffect(() => {
     let active = true;
     async function loadChapterData() {
       setLoading(true);
       setError(null);
+      setLicenceError(null);
       setSelectedVerses([]);
       setExpandedXrefVerse(null);
       try {
-        const [vsList, interlinearBook] = await Promise.all([
-          getChapterVerses(versionId, bookId, chapter),
+        const [chapterPayload, interlinearBook] = await Promise.all([
+          getChapterPayload(versionId, bookId, chapter),
           loadBookInterlinear(bookId).catch(() => ({} as Record<string, Record<string, InterlinearWord[]>>)),
         ]);
         if (!active) return;
-        setVerses(vsList);
+        setVerses(chapterPayload.verses);
+        setChapterAttribution(chapterPayload.copyrightAttribution);
+        setChapterQuotationNotice(chapterPayload.quotationNotice);
         setInterlinearCh(interlinearBook[String(chapter)] || {});
 
         // Load highlights & bookmarks for this chapter
@@ -159,7 +188,13 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
           timestamp: new Date().toISOString(),
         });
       } catch (e) {
-        if (active) setError((e as Error).message || 'Failed to load chapter offline or online.');
+        if (!active) return;
+        if (e instanceof TranslationAccessError) {
+          setVerses([]);
+          setLicenceError(e);
+        } else {
+          setError((e as Error).message || 'Failed to load chapter offline or online.');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -374,20 +409,61 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
           <select
             aria-label="Bible Translation"
             value={versionId}
-            onChange={(e) => onUpdatePrefs({ primaryVersion: e.target.value })}
-            className="rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer"
+            onChange={(e) => {
+              onUpdatePrefs({ primaryVersion: e.target.value });
+              showToast(`Active default translation set to ${e.target.value}`);
+            }}
+            className="rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer max-w-[230px] sm:max-w-xs"
             style={{
               borderColor: 'var(--border-hairline)',
               backgroundColor: 'var(--bg-surface)',
               color: 'var(--text-primary)',
             }}
           >
-            {AVAILABLE_VERSIONS.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.id} — {v.name}
-              </option>
-            ))}
+            <optgroup label="Public Domain & CC0 (Offline Ready)">
+              {catalog
+                .filter((v) => v.sourceType === 'public_domain_local')
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.shortLabel} — {v.name} (Offline Free)
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Authorised Commercial Translations (Online Only)">
+              {catalog
+                .filter((v) => v.sourceType !== 'public_domain_local')
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.shortLabel} — {v.name} (
+                    {v.availability === 'authorized_online' ? 'Authorised Online' : 'Licence Required'})
+                  </option>
+                ))}
+            </optgroup>
           </select>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = parseRefString(quickRefInput.trim());
+              if (parsed) {
+                onNavigateRef(parsed.bookId, parsed.chapter, parsed.verse);
+                setQuickRefInput('');
+              } else if (quickRefInput.trim()) {
+                showToast('Enter a valid reference like John 3:16 or Psalm 23:1');
+              }
+            }}
+            className="hidden xl:flex items-center"
+          >
+            <input
+              type="text"
+              value={quickRefInput}
+              onChange={(e) => setQuickRefInput(e.target.value)}
+              placeholder="Go to ref (e.g. John 3:16)"
+              aria-label="Search book, chapter and verse"
+              className="w-40 rounded-lg border px-2.5 py-1.5 text-xs"
+              style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}
+            />
+          </form>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -459,9 +535,36 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
         <div className="mx-auto max-w-3xl">
           {/* Editorial Chapter Header */}
           <header className="mb-8 border-b pb-6" style={{ borderColor: 'var(--border-hairline)' }}>
-            <div className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-              {bookMeta.testament === 'OT' ? 'Old Testament' : 'New Testament'} · {bookMeta.category} ·{' '}
-              {AVAILABLE_VERSIONS.find((v) => v.id === versionId)?.name}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+              <span>
+                {bookMeta.testament === 'OT' ? 'Old Testament' : 'New Testament'} · {bookMeta.category} ·{' '}
+                {activeCatalogEntry?.name || versionId}
+              </span>
+              {activeCatalogEntry && (
+                <span
+                  className="font-mono-data rounded border px-2 py-0.5 text-[11px]"
+                  style={{
+                    borderColor:
+                      activeCatalogEntry.availability === 'licence_required'
+                        ? '#D97706'
+                        : activeCatalogEntry.offlinePermitted
+                        ? '#16A34A'
+                        : 'var(--accent-gold)',
+                    color:
+                      activeCatalogEntry.availability === 'licence_required'
+                        ? '#B45309'
+                        : activeCatalogEntry.offlinePermitted
+                        ? '#15803D'
+                        : 'var(--accent-royal)',
+                  }}
+                >
+                  {activeCatalogEntry.availability === 'free_offline'
+                    ? 'Offline Ready · Public Domain'
+                    : activeCatalogEntry.availability === 'authorized_online'
+                    ? 'Authorised Online · No Offline Cache'
+                    : 'Licence Required'}
+                </span>
+              )}
             </div>
             <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">
               {bookMeta.name} — Chapter {chapter}
@@ -574,6 +677,72 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div key={n} className="h-6 rounded animate-pulse" style={{ backgroundColor: 'var(--bg-subtle)' }} />
               ))}
+            </div>
+          ) : licenceError ? (
+            <div
+              className="rounded-xl border p-6 space-y-4"
+              style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)' }}
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-6 h-6 shrink-0 mt-0.5" style={{ color: '#D97706' }} />
+                <div className="space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: '#B45309' }}>
+                    Licence Required · Awaiting Authorised Access
+                  </div>
+                  <h2 className="text-lg font-semibold">
+                    {activeCatalogEntry?.name || licenceError.versionId}
+                  </h2>
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    <strong>Publisher / Rights Holder:</strong> {licenceError.publisher} · {licenceError.licenseType}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                {licenceError.message}
+              </p>
+
+              {licenceError.licenceInstructions && (
+                <div
+                  className="rounded-lg border p-3.5 text-xs leading-relaxed"
+                  style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}
+                >
+                  <strong>Authorisation Setup:</strong> {licenceError.licenceInstructions} To respect publisher copyright, no text is scraped or cached offline without authorisation.
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                  Read immediately in free offline translations:
+                </span>
+                {[
+                  { id: 'BSB', label: 'BSB (Contemporary)' },
+                  { id: 'AKJV', label: 'AKJV (Modernized KJV)' },
+                  { id: 'WEB', label: 'WEB (Modern English)' },
+                  { id: 'KJV', label: 'KJV' },
+                ].map((alt) => (
+                  <button
+                    key={alt.id}
+                    type="button"
+                    onClick={() => onUpdatePrefs({ primaryVersion: alt.id })}
+                    className="rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer hover:opacity-85"
+                    style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}
+                  >
+                    Switch to {alt.label}
+                  </button>
+                ))}
+                {onOpenAdmin && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdmin}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ml-auto"
+                    style={{ backgroundColor: 'var(--accent-navy)', color: '#FFFFFF' }}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Configure Licence in Admin
+                  </button>
+                )}
+              </div>
             </div>
           ) : error ? (
             <div className="rounded-xl border p-6 text-sm" style={{ borderColor: '#DC2626', color: '#DC2626' }}>
@@ -764,6 +933,23 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
                 );
               })}
             </div>
+          )}
+
+          {/* Mandatory Translation Copyright & Attribution Notice */}
+          {!loading && !licenceError && !error && chapterAttribution && (
+            <footer
+              className="mt-8 rounded-lg border px-4 py-3 text-[11px] leading-relaxed space-y-1"
+              style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+            >
+              <div>
+                <strong>Copyright &amp; Attribution:</strong> {chapterAttribution}
+              </div>
+              {chapterQuotationNotice && (
+                <div>
+                  <strong>Usage Policy:</strong> {chapterQuotationNotice} Original-language Hebrew/Greek interlinear tools remain separate (STEPBible CC BY 4.0).
+                </div>
+              )}
+            </footer>
           )}
 
           {/* Bottom Chapter Navigation */}
