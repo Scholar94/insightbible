@@ -170,9 +170,6 @@ export const ReadingPlansView: React.FC<ReadingPlansViewProps> = ({ onNavigateRe
             <Calendar className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Bible Reading Plans &amp; Progress Tracking
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Ready-made canonical, chronological, and topical plans plus custom &amp; family schedules
-          </p>
         </div>
         <button
           type="button"

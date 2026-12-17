@@ -13,14 +13,11 @@ export const HistoricalTimelinesView: React.FC<HistoricalTimelinesViewProps> = (
 
   return (
     <div className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-      <header className="border-b pb-5" style={{ borderColor: 'var(--border-hairline)' }}>
+      <header className="border-b pb-4" style={{ borderColor: 'var(--border-hairline)' }}>
         <h1 className="text-2xl font-semibold flex items-center gap-2.5">
           <Clock className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
           Biblical Historical Timelines &amp; Chronologies
         </h1>
-        <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-          From Creation &amp; Patriarchs through Exile, Jesus’ Ministry, and the Apostolic Church · Approximate dates &amp; disputed chronologies explicitly noted
-        </p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

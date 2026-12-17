@@ -109,9 +109,6 @@ export const SermonCentreView: React.FC = () => {
             <Mic className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Sermon Preparation &amp; Ministry Teaching Centre
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            8 ministry templates · Structured outline builder · Auto-saved locally · Print/PDF &amp; Word export
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">

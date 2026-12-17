@@ -69,9 +69,6 @@ export const ReferenceLibraryView: React.FC<ReferenceLibraryViewProps> = ({
               <BookMarked className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
               Biblical Reference Library, Book Introductions &amp; Topical Studies
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Scholarly dictionary profiles · 35+ topical theological studies · Complete 66-book introductions
-            </p>
           </div>
         </div>
 

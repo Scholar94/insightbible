@@ -407,10 +407,6 @@ export const AdminView: React.FC = () => {
               {authStatus.configured ? 'Unlock Server Console' : 'Initialize Passkey & Unlock'}
             </button>
           </form>
-
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Passkeys are verified on the server using Node scrypt and signed HMAC Bearer tokens held solely in session memory.
-          </p>
         </div>
       </div>
     );
@@ -424,9 +420,6 @@ export const AdminView: React.FC = () => {
             <Shield className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
             Translation Licences &amp; Administration Console
           </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            Manage authorised API.Bible (NLT, NKJV, MSG) &amp; BroadStreet (TPT) connections, verify dataset manifests, and monitor API metrics
-          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button
@@ -517,9 +510,6 @@ export const AdminView: React.FC = () => {
                 </div>
               ))}
             </div>
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Secret API keys stay exclusively in server environment variables and are never transmitted to frontend JavaScript. API.Bible (https://api.bible/) supplies NLT, NKJV, and MSG subject to publisher approval; TPT is not included in API.Bible Starter and requires direct authorisation from BroadStreet Publishing.
-            </p>
           </section>
 
           {/* Licensed Publisher Translations Control Cards */}
@@ -625,10 +615,6 @@ export const AdminView: React.FC = () => {
                           className="w-full rounded-lg border p-2 text-xs"
                           style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}
                         />
-                      </div>
-
-                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                        <strong>Offline Policy:</strong> Disabled (persistent offline storage blocked by publisher copyright).
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -824,9 +810,6 @@ export const AdminView: React.FC = () => {
                 <Upload className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
                 Import Verified Public-Domain Translation JSON
               </h2>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Import an additional public-domain or offline-licensed Bible JSON file into local IndexedDB with structural validation and copyright guardrails.
-              </p>
               <label
                 className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold cursor-pointer"
                 style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}

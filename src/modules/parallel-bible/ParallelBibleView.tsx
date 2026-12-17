@@ -173,9 +173,6 @@ export const ParallelBibleView: React.FC<ParallelBibleViewProps> = ({
             <Columns className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Parallel Translation Comparison — {bookMeta.name} {chapter}
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Compare 2 to 4 synchronized translations side by side (Public Domain &amp; Authorised Publisher Editions)
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -391,23 +388,26 @@ export const ParallelBibleView: React.FC<ParallelBibleViewProps> = ({
               })
             )}
 
-            {/* Copyright Acknowledgements & Attribution Footer */}
-            <footer
-              className="rounded-xl border p-4 text-[11px] space-y-1.5"
-              style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
-            >
-              <div className="font-semibold uppercase tracking-wider">Copyright Acknowledgements &amp; Attribution</div>
-              {selectedVersions.map((vId) => {
-                const meta = catalog.find((c) => c.id === vId);
-                const attr = columnsData[vId]?.attribution || meta?.copyrightAttribution;
-                if (!attr) return null;
-                return (
-                  <div key={vId}>
-                    <strong>{vId}:</strong> {attr}
-                  </div>
-                );
-              })}
-            </footer>
+            {selectedVersions.some((vId) => {
+              const meta = catalog.find((c) => c.id === vId);
+              return meta && !meta.offlinePermitted;
+            }) && (
+              <footer
+                className="rounded-xl border p-3.5 text-[11px] space-y-1"
+                style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+              >
+                {selectedVersions.map((vId) => {
+                  const meta = catalog.find((c) => c.id === vId);
+                  if (!meta || meta.offlinePermitted) return null;
+                  const attr = columnsData[vId]?.attribution || meta.copyrightAttribution;
+                  return (
+                    <div key={vId}>
+                      <strong>{vId}:</strong> {attr}
+                    </div>
+                  );
+                })}
+              </footer>
+            )}
           </div>
         )}
       </div>

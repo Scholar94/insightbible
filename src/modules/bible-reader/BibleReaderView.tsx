@@ -569,9 +569,6 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
             <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">
               {bookMeta.name} — Chapter {chapter}
             </h1>
-            <p className="mt-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-              Tap any word to open {bookMeta.testament === 'OT' ? 'Hebrew / Aramaic' : 'Koine Greek'} word analysis &amp; Latin comparison · Tap a verse number to select, highlight, bookmark, or repeat audio
-            </p>
           </header>
 
           {/* Collapsible Book Introduction & Chapter Study */}
@@ -707,7 +704,7 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
                   className="rounded-lg border p-3.5 text-xs leading-relaxed"
                   style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}
                 >
-                  <strong>Authorisation Setup:</strong> {licenceError.licenceInstructions} To respect publisher copyright, no text is scraped or cached offline without authorisation.
+                  {licenceError.licenceInstructions}
                 </div>
               )}
 
@@ -935,20 +932,13 @@ export const BibleReaderView: React.FC<BibleReaderViewProps> = ({
             </div>
           )}
 
-          {/* Mandatory Translation Copyright & Attribution Notice */}
-          {!loading && !licenceError && !error && chapterAttribution && (
+          {/* Compact Copyright Attribution (shown for commercial / attributed editions) */}
+          {!loading && !licenceError && !error && chapterAttribution && activeCatalogEntry && !activeCatalogEntry.offlinePermitted && (
             <footer
-              className="mt-8 rounded-lg border px-4 py-3 text-[11px] leading-relaxed space-y-1"
+              className="mt-8 rounded-lg border px-4 py-2.5 text-[11px] leading-relaxed"
               style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
             >
-              <div>
-                <strong>Copyright &amp; Attribution:</strong> {chapterAttribution}
-              </div>
-              {chapterQuotationNotice && (
-                <div>
-                  <strong>Usage Policy:</strong> {chapterQuotationNotice} Original-language Hebrew/Greek interlinear tools remain separate (STEPBible CC BY 4.0).
-                </div>
-              )}
+              {chapterAttribution}
             </footer>
           )}
 

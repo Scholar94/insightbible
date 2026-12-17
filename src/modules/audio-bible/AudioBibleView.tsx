@@ -14,8 +14,14 @@ import {
 import { BOOK_MAP, CANONICAL_BOOKS, formatRef } from '../../data/canonicalBooks';
 import { getDB } from '../../database/db';
 import { audioEngine, type AudioQueueItem } from '../../services/audioEngine';
-import { getChapterVerses, getSingleVerseText, TranslationAccessError } from '../../services/datasetService';
-import type { AudioRepeatMode, UserPreferences } from '../../types';
+import {
+  DEFAULT_TRANSLATION_CATALOG,
+  fetchTranslationRegistry,
+  getChapterVerses,
+  getSingleVerseText,
+  TranslationAccessError,
+} from '../../services/datasetService';
+import type { AudioRepeatMode, TranslationMetadata, UserPreferences } from '../../types';
 
 interface AudioBibleViewProps {
   prefs: UserPreferences;
@@ -36,6 +42,8 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   audioStatus,
   onPlayQueue,
 }) => {
+  const [catalog, setCatalog] = useState<TranslationMetadata[]>(DEFAULT_TRANSLATION_CATALOG);
+  const [audioVersionId, setAudioVersionId] = useState(prefs.primaryVersion);
   const [bookId, setBookId] = useState(prefs.activeBookId);
   const [chapter, setChapter] = useState(prefs.activeChapter);
   const [verseStart, setVerseStart] = useState(1);
@@ -51,6 +59,10 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const bookMeta = BOOK_MAP.get(bookId) || CANONICAL_BOOKS[0];
 
   useEffect(() => {
+    fetchTranslationRegistry().then(setCatalog).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const loadVoices = () => setVoices(audioEngine.getVoices());
     loadVoices();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -60,7 +72,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
 
   useEffect(() => {
     setAudioLicenceNotice(null);
-    getChapterVerses(prefs.primaryVersion, bookId, chapter)
+    getChapterVerses(audioVersionId, bookId, chapter)
       .then((vs) => {
         setChapterVerses(vs);
         if (vs.length > 0) {
@@ -77,7 +89,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       .then((db) => db.count('highlights'))
       .then(setHighlightCount)
       .catch(() => {});
-  }, [bookId, chapter, prefs.primaryVersion]);
+  }, [bookId, chapter, audioVersionId]);
 
   const handleStartListening = async () => {
     audioEngine.configure({
@@ -114,7 +126,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       const hls = await db.getAll('highlights');
       const items: AudioQueueItem[] = [];
       for (const h of hls) {
-        const text = await getSingleVerseText(prefs.primaryVersion, h.bookId, h.chapter, h.verse);
+        const text = await getSingleVerseText(audioVersionId, h.bookId, h.chapter, h.verse).catch(() => '');
         if (text) items.push({ bookId: h.bookId, chapter: h.chapter, verse: h.verse, text });
       }
       if (items.length > 0) {
@@ -130,14 +142,11 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
 
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-5xl mx-auto w-full">
-      <header className="border-b pb-5" style={{ borderColor: 'var(--border-hairline)' }}>
+      <header className="border-b pb-4" style={{ borderColor: 'var(--border-hairline)' }}>
         <h1 className="text-2xl font-semibold flex items-center gap-2.5">
           <Headphones className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
           Audio Bible &amp; Precision Repetition Studio
         </h1>
-        <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-          Powered by zero-cost browser Web Speech API · Works offline with installed system voices (available voices vary by OS and browser)
-        </p>
       </header>
 
       {audioLicenceNotice && (
@@ -146,7 +155,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
           className="rounded-xl border p-4 text-xs"
           style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)', color: '#B45309' }}
         >
-          <strong>Licence Required ({prefs.primaryVersion}):</strong> {audioLicenceNotice} Switch your reading version in the Bible Reader to KJV, BSB, or WEB for immediate offline audio.
+          <strong>Licence Required ({audioVersionId}):</strong> {audioLicenceNotice}
         </div>
       )}
 
@@ -168,6 +177,9 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
               {audioStatus.currentItem
                 ? formatRef(audioStatus.currentItem.bookId, audioStatus.currentItem.chapter, audioStatus.currentItem.verse)
                 : `${bookMeta.name} ${chapter}`}
+              <span className="ml-2 text-xs font-mono-data font-normal" style={{ color: 'var(--text-muted)' }}>
+                ({audioVersionId})
+              </span>
             </div>
             {audioStatus.currentItem && (
               <p className="mt-2 text-sm font-serif-editorial italic" style={{ color: 'var(--text-secondary)' }}>
@@ -282,6 +294,36 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
                 {item.label}
               </button>
             ))}
+          </div>
+
+          <div className="text-xs">
+            <label className="block mb-1" style={{ color: 'var(--text-muted)' }}>Bible Translation</label>
+            <select
+              aria-label="Audio Bible Translation"
+              value={audioVersionId}
+              onChange={(e) => setAudioVersionId(e.target.value)}
+              className="w-full rounded-lg border px-2.5 py-2 font-medium"
+              style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}
+            >
+              <optgroup label="Public Domain & CC0 (Offline Ready)">
+                {catalog
+                  .filter((v) => v.sourceType === 'public_domain_local')
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortLabel} — {v.name}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Authorised Commercial Translations (Online Only)">
+                {catalog
+                  .filter((v) => v.sourceType !== 'public_domain_local')
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortLabel} — {v.name} ({v.availability === 'authorized_online' ? 'Online' : 'Licence Required'})
+                    </option>
+                  ))}
+              </optgroup>
+            </select>
           </div>
 
           {scope !== 'highlights' && (

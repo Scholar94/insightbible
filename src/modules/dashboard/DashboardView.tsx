@@ -139,7 +139,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     {
       id: 'reader',
       title: 'Scripture Reader',
-      desc: '66 books across 6 public-domain translations with inline interlinear & 7-color highlighting.',
+      desc: '66 books across public-domain and authorised translations with inline interlinear & highlighting.',
       icon: BookOpen,
     },
     {
@@ -187,9 +187,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
             BIBLE INSIGHT Study Workspace
           </h1>
-          <p className="text-sm max-w-2xl leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Offline-first biblical reading, Hebrew and Greek linguistic scholarship, Strong’s concordance, cross-references, audio repetition, and personal study notes.
-          </p>
         </div>
 
         <form onSubmit={handleQuickJump} className="flex items-center gap-2 w-full lg:w-80">

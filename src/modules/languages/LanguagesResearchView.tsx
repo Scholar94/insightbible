@@ -72,10 +72,7 @@ export const LanguagesResearchView: React.FC<LanguagesResearchViewProps> = ({
             Original Languages &amp; Interlinear Laboratory
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            {bookMeta.testament === 'OT'
-              ? 'Biblical Hebrew & Aramaic (Westminster Leningrad Codex / STEPBible TAHOT)'
-              : 'Koine Greek (NA28 / Tyndale / Byz / TR — STEPBible TAGNT)'}{' '}
-            · Tap any word for full parsing &amp; 4-way first-occurrence analysis
+            {bookMeta.testament === 'OT' ? 'Biblical Hebrew & Aramaic' : 'Koine Greek'}
           </p>
         </div>
 

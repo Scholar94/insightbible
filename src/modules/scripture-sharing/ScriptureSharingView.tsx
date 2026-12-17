@@ -342,9 +342,6 @@ export const ScriptureSharingView: React.FC<ScriptureSharingViewProps> = ({
             <ImageIcon className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
             Verse Image &amp; Scripture Sharing Studio
           </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            Create high-resolution verse cards locally on your device · Translation attribution is always included
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

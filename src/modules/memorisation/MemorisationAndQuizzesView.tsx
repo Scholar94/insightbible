@@ -123,11 +123,8 @@ export const MemorisationAndQuizzesView: React.FC<MemorisationAndQuizzesViewProp
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2.5">
             <Brain className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
-            Scripture Memorisation &amp; Verified Bible Quiz Centre
+            Scripture Memorisation &amp; Bible Quiz Centre
           </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            Spaced-repetition flashcards, hide-and-reveal, fill-in-the-blank, listen-and-repeat audio, and Scripture-verified quizzes
-          </p>
         </div>
 
         <div className="flex gap-2 text-xs">

@@ -172,14 +172,11 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
 
   return (
     <div className="flex-1 overflow-y-auto p-6 max-w-5xl mx-auto w-full space-y-8">
-      <header className="border-b pb-5" style={{ borderColor: 'var(--border-hairline)' }}>
+      <header className="border-b pb-4" style={{ borderColor: 'var(--border-hairline)' }}>
         <h1 className="text-2xl font-semibold flex items-center gap-2.5">
           <Settings className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
           Settings, Offline Storage &amp; Backup
         </h1>
-        <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-          100% private local-first storage · Customize reading typography, manage offline Scripture packages, and verify backups
-        </p>
       </header>
 
       {statusMessage && (
@@ -402,10 +399,6 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
           </div>
         )}
 
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          All study data (highlights, notebooks, bookmarks, prayers, sermon outlines, and reading progress) stays locally in this browser’s IndexedDB so it works completely offline at zero cost. To move your study library to another phone or laptop, export a verified JSON backup below and import it on the second device.
-        </p>
-
         <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-3 text-xs" style={{ borderColor: 'var(--border-hairline)' }}>
           <span style={{ color: 'var(--text-muted)' }}>Privacy Data Control:</span>
           {!confirmClearPersonal ? (
@@ -459,9 +452,6 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
               <HardDrive className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
               Offline Packages &amp; Device Storage
             </h2>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              Pre-download datasets so Scripture, Strong’s lexicons, interlinear analysis, and cross-references work in airplane mode
-            </p>
           </div>
           <button
             type="button"
@@ -578,11 +568,8 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
 
             <div className="rounded-lg border p-4 space-y-2" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
               <div className="text-xs font-semibold">
-                Online-Only Publisher Translations (Offline Downloads Disabled by Copyright)
+                Online-Only Publisher Translations
               </div>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                To comply with publisher agreements, NLT, NKJV, MSG, and TPT are never stored permanently in IndexedDB or Service Worker cache unless explicitly authorised.
-              </p>
               <div className="divide-y rounded border" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)' }}>
                 {catalog
                   .filter((v) => !v.offlinePermitted)
@@ -622,9 +609,6 @@ export const SettingsAndBackupView: React.FC<SettingsAndBackupViewProps> = ({
           <ShieldCheck className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
           Full Backup &amp; Verified Recovery
         </h2>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Export a single integrity-verified JSON archive containing your preferences, highlights, annotations, bookmarks, notebooks, notes, collections, reading plans, sermons, prayers, and memory verses.
-        </p>
 
         <div className="flex flex-wrap items-center gap-4 pt-1">
           <button

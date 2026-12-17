@@ -107,9 +107,6 @@ export const CrossReferencesView: React.FC<CrossReferencesViewProps> = ({
             <Network className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Scripture Cross-Reference &amp; Relationship Explorer
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            432,949 verified Treasury of Scripture Knowledge / OpenBible links · Click any node to re-center graph
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">

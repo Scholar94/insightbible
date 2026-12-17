@@ -165,9 +165,6 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
               <BookOpen className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
               Complete Strong’s Concordance (Hebrew, Aramaic &amp; Koine Greek)
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Search by Strong’s number (H430, G3056), English word, Hebrew/Greek script, transliteration, or lemma
-            </p>
           </div>
           {selectedConc && (
             <button

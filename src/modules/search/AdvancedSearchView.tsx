@@ -113,11 +113,8 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
             <Search className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
-            Intelligent Offline Bible &amp; Study Search
+            Bible &amp; Study Search
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Supports exact phrase ("in the beginning"), Boolean operators (faith AND works, grace OR mercy, love NOT fear), Scripture jumps (John 3:16), and personal notes
-          </p>
         </div>
 
         <form

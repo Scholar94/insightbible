@@ -110,9 +110,6 @@ export const DevotionalAndPrayerView: React.FC<DevotionalAndPrayerViewProps> = (
             <Sun className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
             Daily Devotional &amp; Private Prayer Journal
           </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            Scripture-grounded reflections and private offline prayer tracking stored solely on your device
-          </p>
         </div>
 
         <div className="flex gap-2 text-xs">

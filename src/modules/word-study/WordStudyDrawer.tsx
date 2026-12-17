@@ -351,11 +351,8 @@ export const WordStudyDrawer: React.FC<WordStudyDrawerProps> = ({
             <section className="border-t pt-5 space-y-2" style={{ borderColor: 'var(--border-hairline)' }}>
               <h3 className="text-sm font-semibold flex items-center gap-2">
                 <Languages className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                Historical Latin Translation Comparison (Clementine Vulgate)
+                Historical Latin Translation (Clementine Vulgate)
               </h3>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Note: Latin is a historical translation (4th–16th century) of the original {isOT ? 'Hebrew/Aramaic' : 'Koine Greek'} text, not an original biblical language.
-              </p>
               <blockquote
                 className="rounded-lg border p-3 text-sm italic font-serif-editorial"
                 style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}

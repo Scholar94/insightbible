@@ -202,9 +202,6 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
             <NotebookPen className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Personal Bible Notebook &amp; Digital Journal
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Private by default · Auto-saved locally to IndexedDB · Unlimited notebooks across 10 study categories
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <button

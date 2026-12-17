@@ -133,9 +133,6 @@ export const PersonalLibraryView: React.FC<PersonalLibraryViewProps> = ({
             <Library className="w-6 h-6" style={{ color: 'var(--accent-gold)' }} />
             Personal Scripture Library
           </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            Highlights (persisted across translations) · Bookmarks · Family &amp; Personal Collections · Reading History
-          </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs">

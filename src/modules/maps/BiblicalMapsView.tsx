@@ -39,9 +39,6 @@ export const BiblicalMapsView: React.FC<BiblicalMapsViewProps> = ({ onNavigateRe
             <Navigation className="w-5 h-5" style={{ color: 'var(--accent-gold)' }} />
             Biblical Geography &amp; Historical Atlas
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Explore ancient lands, Jerusalem, Galilee, Exodus, Twelve Tribes, Jesus’ ministry, Paul’s journeys, and the Seven Churches of Revelation
-          </p>
         </div>
 
         <div className="flex flex-wrap gap-1.5 text-xs">
