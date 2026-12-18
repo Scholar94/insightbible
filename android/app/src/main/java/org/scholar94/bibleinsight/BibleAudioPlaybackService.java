@@ -48,7 +48,7 @@ public class BibleAudioPlaybackService extends Service {
             state = intent.getStringExtra("state") == null ? state : intent.getStringExtra("state");
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
-            return START_STICKY;
+            return START_NOT_STICKY;
         }
         if (ACTION_PLAY.equals(action) || ACTION_PAUSE.equals(action) || ACTION_NEXT.equals(action)
             || ACTION_PREVIOUS.equals(action) || ACTION_STOP.equals(action)) {
