@@ -29,8 +29,9 @@ export interface NativeBibleAudioPlugin {
 const BibleAudio = registerPlugin<NativeBibleAudioPlugin>('BibleAudio');
 
 /**
- * Optional native adapter. The browser build has no dependency on Capacitor:
- * it uses this adapter only when a native host has registered BibleAudio.
+ * Native adapter backed by Capacitor's plugin registry. In the browser/PWA
+ * edition Capacitor reports a non-native platform, so the app keeps using the
+ * existing Web Speech implementation.
  */
 class NativeAudioBridge {
   private plugin: NativeBibleAudioPlugin | null = null;
