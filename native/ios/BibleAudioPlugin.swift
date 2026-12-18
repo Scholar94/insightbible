@@ -172,8 +172,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
 
     @objc func setSleepTimer(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.sleepTimer?.cancel()
-            self.sleepTimer = nil
+            self.clearSleepTimer()
             let minutes = call.getInt("minutes") ?? 0
             if minutes > 0 {
                 let timer = DispatchSource.makeTimerSource(queue: .main)
@@ -182,14 +181,18 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
                     guard let self else { return }
                     self.stopSpeech(clearQueue: false)
                     self.setState("idle")
-                    self.sleepTimer?.cancel()
-                    self.sleepTimer = nil
+                    self.clearSleepTimer()
                 }
                 self.sleepTimer = timer
                 timer.resume()
             }
             call.resolve()
         }
+    }
+
+    private func clearSleepTimer() {
+        sleepTimer?.cancel()
+        sleepTimer = nil
     }
 
     private func stopSpeech(clearQueue: Bool) {
@@ -296,6 +299,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
             return
         }
         setState("idle")
+        clearSleepTimer()
         emit(type: "queueFinished")
     }
 
@@ -338,6 +342,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
         center.stopCommand.addTarget { [weak self] _ in
             guard let self else { return .commandFailed }
             self.stopSpeech(clearQueue: false)
+            self.clearSleepTimer()
             self.setState("idle")
             return .success
         }
