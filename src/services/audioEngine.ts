@@ -287,9 +287,11 @@ class BibleAudioEngine {
     this.sessionToken++;
     this.clearTimers();
     this.sleepEndsAt = null;
-    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+    if (nativeAudioBridge.isAvailable()) {
+      // A sleep timer may have been set before the first play action, so clear
+      // the native timer even when the native speech engine has not started.
       void nativeAudioBridge.setSleepTimer(null);
-      void nativeAudioBridge.stop();
+      if (this.usingNativeEngine) void nativeAudioBridge.stop();
       this.state = 'idle';
       this.syncMediaSessionState();
       this.callbacks.onStateChange?.('idle');
