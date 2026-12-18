@@ -350,6 +350,10 @@ class BibleAudioEngine {
       window.clearTimeout(this.nextDelayTimerId);
       this.nextDelayTimerId = null;
     }
+    if (this.sleepTimerId !== null) {
+      window.clearTimeout(this.sleepTimerId);
+      this.sleepTimerId = null;
+    }
   }
 
   private cancelNativeSpeech() {
