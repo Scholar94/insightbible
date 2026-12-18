@@ -216,6 +216,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
                 index = 0
             } else {
                 stopSpeech(clearQueue: false)
+                clearSleepTimer()
                 setState("idle")
                 emit(type: "queueFinished")
                 return
