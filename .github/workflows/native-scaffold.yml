@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - feature/native-background-audio-foundation
+    paths:
+      - 'native/ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/native-scaffold.yml'
 
 permissions:
   contents: write
