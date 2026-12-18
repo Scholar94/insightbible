@@ -47,6 +47,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     private int pauseMs = 1000;
     private String voiceName = "";
     private Runnable sleepTimer;
+    private Runnable nextVerseTask;
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
     private boolean resumeAfterFocusGain = false;
@@ -103,6 +104,11 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
             tts.stop();
             tts.shutdown();
         }
+        if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        sleepTimer = null;
+        nextVerseTask = null;
+        abandonAudioFocus();
         handler.removeCallbacksAndMessages(null);
         stopForegroundPlayback();
         super.handleOnDestroy();
@@ -136,6 +142,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
                 handler.post(() -> {
                     if (utteranceId.equals(activeUtteranceId)) {
                         abandonAudioFocus();
+                        if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
+                        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+                        sleepTimer = null;
+                        nextVerseTask = null;
                         setState("idle");
                         emit("error", "Android speech playback failed.");
                         stopForegroundPlayback();
@@ -324,13 +334,18 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     }
 
     private void scheduleNext(int delayMs) {
-        handler.postDelayed(() -> {
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        nextVerseTask = () -> {
+            nextVerseTask = null;
             if ("playing".equals(state)) speakCurrent();
-        }, Math.max(0, delayMs));
+        };
+        handler.postDelayed(nextVerseTask, Math.max(0, delayMs));
     }
 
     private void pausePlayback() {
         if (!"playing".equals(state)) return;
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        nextVerseTask = null;
         if (tts != null) tts.stop();
         pendingStart = false;
         resumeAfterFocusGain = false;
@@ -341,6 +356,8 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
 
     private void pauseForAudioInterruption() {
         if (!"playing".equals(state)) return;
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        nextVerseTask = null;
         if (tts != null) tts.stop();
         pendingStart = false;
         setState("paused");
@@ -356,6 +373,8 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
 
     private void stopPlayback() {
         generation++;
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        nextVerseTask = null;
         if (tts != null) tts.stop();
         pendingStart = false;
         if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
@@ -368,6 +387,8 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
 
     private void moveBy(int delta) {
         if (queue.isEmpty()) return;
+        if (nextVerseTask != null) handler.removeCallbacks(nextVerseTask);
+        nextVerseTask = null;
         int next = currentIndex + delta;
         if (next >= queue.size()) {
             if ("repeat_chapter".equals(repeatMode) || "repeat_selection".equals(repeatMode)
