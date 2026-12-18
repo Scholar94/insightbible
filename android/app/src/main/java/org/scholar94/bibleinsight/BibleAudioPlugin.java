@@ -165,14 +165,23 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     }
 
     private void applyPreferredVoice() {
-        if (!ttsReady || tts == null || voiceName == null || voiceName.isEmpty()) return;
+        if (!ttsReady || tts == null) return;
         try {
+            if (voiceName == null || voiceName.isEmpty()) {
+                Voice defaultVoice = tts.getDefaultVoice();
+                if (defaultVoice != null) tts.setVoice(defaultVoice);
+                return;
+            }
             for (Voice voice : tts.getVoices()) {
                 if (voiceName.equals(voice.getName()) && !voice.isNetworkConnectionRequired()) {
                     tts.setVoice(voice);
                     return;
                 }
             }
+            // The chosen voice may have been removed since preferences were
+            // saved. Revert to the OS default rather than retaining stale state.
+            Voice defaultVoice = tts.getDefaultVoice();
+            if (defaultVoice != null) tts.setVoice(defaultVoice);
         } catch (Exception ignored) {
             // Keep the operating system's current default voice if the selected
             // voice is no longer installed or cannot be activated.
