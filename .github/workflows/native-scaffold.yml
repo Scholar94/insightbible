@@ -45,6 +45,50 @@ jobs:
           fi
       - name: Sync Capacitor platforms
         run: bunx cap sync
+      - name: Wire iOS background Audio Bible plugin
+        shell: bash
+        run: |
+          cp native/ios/BibleAudioPlugin.swift ios/App/App/BibleAudioPlugin.swift
+          cat > ios/App/App/BibleInsightViewController.swift <<'SWIFT'
+          import Capacitor
+
+          class BibleInsightViewController: CAPBridgeViewController {
+              override open func capacitorDidLoad() {
+                  bridge?.registerPluginInstance(BibleAudioPlugin())
+              }
+          }
+          SWIFT
+          python3 - <<'PY'
+          from pathlib import Path
+          storyboard = Path("ios/App/App/Base.lproj/Main.storyboard")
+          content = storyboard.read_text()
+          content = content.replace(
+              'customClass="CAPBridgeViewController" customModule="Capacitor"',
+              'customClass="BibleInsightViewController" customModule="App"'
+          )
+          if 'customClass="BibleInsightViewController"' not in content:
+              raise SystemExit("Could not set the custom Capacitor view controller in Main.storyboard")
+          storyboard.write_text(content)
+          PY
+          if /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" ios/App/App/Info.plist >/dev/null 2>&1; then
+            /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" ios/App/App/Info.plist
+          fi
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" ios/App/App/Info.plist
+          gem list -i xcodeproj >/dev/null 2>&1 || sudo gem install xcodeproj --no-document
+          ruby - <<'RUBY'
+          require 'xcodeproj'
+          project_path = 'ios/App/App.xcodeproj'
+          project = Xcodeproj::Project.open(project_path)
+          app_group = project.main_group.find_subpath('App', true)
+          app_target = project.targets.find { |target| target.name == 'App' }
+          raise 'App target not found in Xcode project' unless app_target
+          ['BibleAudioPlugin.swift', 'BibleInsightViewController.swift'].each do |filename|
+            reference = app_group.files.find { |file| file.path == filename } || app_group.new_file(filename)
+            app_target.source_build_phase.add_file_reference(reference, true) unless app_target.source_build_phase.files_references.include?(reference)
+          end
+          project.save
+          RUBY
       - name: Build Android debug APK
         run: |
           cd android
