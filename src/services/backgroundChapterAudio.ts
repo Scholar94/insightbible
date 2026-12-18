@@ -121,7 +121,7 @@ class BackgroundChapterAudioPlayer {
       this.audio.load();
     }
     this.update({ state: 'idle', bookId: null, chapter: null, error: null, currentTime: 0, duration: 0 });
-    if ('mediaSession' in navigator) {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = 'none';
         navigator.mediaSession.metadata = null;
@@ -150,13 +150,16 @@ class BackgroundChapterAudioPlayer {
           album: 'Public-domain Audio Bible',
         });
       }
-      navigator.mediaSession.setActionHandler('play', () => { void this.resume(); });
-      navigator.mediaSession.setActionHandler('pause', () => this.pause());
-      navigator.mediaSession.setActionHandler('stop', () => this.stop());
-      navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+      const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler) => {
+        try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* Action not supported by this browser. */ }
+      };
+      setHandler('play', () => { void this.resume(); });
+      setHandler('pause', () => this.pause());
+      setHandler('stop', () => this.stop());
+      setHandler('seekbackward', (details) => {
         if (this.audio) this.audio.currentTime = Math.max(0, this.audio.currentTime - (details.seekOffset || 10));
       });
-      navigator.mediaSession.setActionHandler('seekforward', (details) => {
+      setHandler('seekforward', (details) => {
         if (this.audio) this.audio.currentTime = Math.min(this.audio.duration || Infinity, this.audio.currentTime + (details.seekOffset || 10));
       });
       navigator.mediaSession.playbackState = 'playing';
