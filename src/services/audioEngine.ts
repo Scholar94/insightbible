@@ -179,8 +179,8 @@ class BibleAudioEngine {
       window.clearTimeout(this.sleepTimerId);
       this.sleepTimerId = null;
     }
-    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
-      // The native plugin owns this timer so it continues while the app is suspended.
+    if (nativeAudioBridge.isAvailable()) {
+      // The native plugin owns this timer so it continues while the app is suspended, including when the timer is set before playback starts.
       this.sleepEndsAt = minutes && minutes > 0 ? Date.now() + minutes * 60 * 1000 : null;
       void nativeAudioBridge.setSleepTimer(minutes).catch((error) => {
         this.callbacks.onError?.(error instanceof Error ? error.message : 'Could not set the native sleep timer.');
@@ -285,14 +285,16 @@ class BibleAudioEngine {
 
   public stop() {
     this.sessionToken++;
+    this.clearTimers();
+    this.sleepEndsAt = null;
     if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.setSleepTimer(null);
       void nativeAudioBridge.stop();
       this.state = 'idle';
       this.syncMediaSessionState();
       this.callbacks.onStateChange?.('idle');
       return;
     }
-    this.clearTimers();
     this.cancelNativeSpeech();
     this.state = 'idle';
     this.syncMediaSessionState();
