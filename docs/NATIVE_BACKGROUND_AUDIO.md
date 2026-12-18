@@ -25,7 +25,8 @@ Do not silently replace the verse engine with the chapter recording: that would 
 - Wired `BibleAudioPlugin.swift` into the iOS App target, registered it through a custom `CAPBridgeViewController`, and enabled the iOS `UIBackgroundModes = audio` setting.
 - GitHub Actions successfully built the web assets, Android debug APK, and iOS Simulator app after native plugin registration. This confirms the iOS Swift plugin compiles against Capacitor 8.7.1; it does not prove real-device lock-screen playback.
 - Added an Android Capacitor `BibleAudio` plugin backed by the device's built-in `TextToSpeech` engine, registered it in `MainActivity`, and added a foreground media-playback notification service with previous/play-pause/next/stop actions.
-- The Android debug APK build passed after this implementation was added. Android pause currently restarts the active verse on resume because Android `TextToSpeech` does not provide a portable pause cursor; full parity for voice selection, continuous chapter-to-chapter playback, audio focus, and physical-device lock-screen tests remains outstanding.
+- The Android debug APK build passed after this implementation was added. Android pause currently restarts the active verse on resume because Android `TextToSpeech` does not provide a portable pause cursor; continuous chapter-to-chapter playback, audio focus, and physical-device lock-screen tests remain outstanding.
+- Added native voice discovery to both iOS and Android plugins and connected the existing Device Voice selector to the installed operating-system voice list. The selected native voice identifier is passed to the platform speech engine.
 - The current GitHub Pages/PWA deployment remains browser-based; native changes are isolated on the draft PR branch and have not been merged into `main`.
 
 ## Target architecture
@@ -48,7 +49,7 @@ The iOS plugin must:
 8. Publish lock-screen metadata and transport commands where supported. Update metadata as the current verse changes.
 9. Handle interruptions (phone calls, Siri, route changes, headphones unplugged) without corrupting the queue.
 
-Use the device's installed speech voices. Do not claim that every browser voice is available natively; voice lists and identifiers differ by platform. Map the selected voice where possible and provide a clear fallback if it is unavailable.
+Use the device's installed speech voices. Do not claim that every browser voice is available natively; voice lists and identifiers differ by platform. Expose installed OS voices to the Device Voice selector, map the selected native voice identifier, and provide a system-default fallback if it is unavailable.
 
 ### Android implementation
 
