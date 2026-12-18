@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { BOOK_MAP, CANONICAL_BOOKS, formatRef } from '../../data/canonicalBooks';
+import { BackgroundChapterAudio } from '../../components/BackgroundChapterAudio';
 import { getDB } from '../../database/db';
 import { audioEngine, type AudioQueueItem } from '../../services/audioEngine';
 import {
@@ -148,6 +149,8 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
           Audio Bible &amp; Precision Repetition Studio
         </h1>
       </header>
+
+      <BackgroundChapterAudio bookId={bookId} chapter={chapter} />
 
       {audioLicenceNotice && (
         <div
