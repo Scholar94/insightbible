@@ -129,6 +129,12 @@ class BackgroundChapterAudioPlayer {
     }
   }
 
+  seekTo(seconds: number) {
+    if (this.audio && Number.isFinite(seconds)) {
+      this.audio.currentTime = Math.max(0, Math.min(seconds, this.audio.duration || seconds));
+    }
+  }
+
   setRate(rate: number) {
     if (this.audio) this.audio.playbackRate = rate;
   }
