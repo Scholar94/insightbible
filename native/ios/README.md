@@ -4,7 +4,7 @@ This folder contains the iOS native speech engine for BIBLE INSIGHT.
 
 ## What the native implementation provides
 
-`BibleAudioPlugin.swift` uses Apple's on-device `AVSpeechSynthesizer`, configures `AVAudioSession` for spoken playback, exposes verse-queue transport methods, emits verse/state events, and registers lock-screen transport commands.
+`BibleAudioPlugin.swift` uses Apple's on-device `AVSpeechSynthesizer`, exposes installed iOS voices to the Audio Bible voice selector, configures `AVAudioSession` for spoken playback, exposes verse-queue transport methods, emits verse/state events, and registers lock-screen transport commands.
 
 It does not call a paid TTS API and does not send verse text to a server.
 
@@ -28,6 +28,7 @@ The free GitHub Actions workflow `.github/workflows/native-scaffold.yml` builds 
 
 The plugin methods expected by the web adapter are:
 
+- `getVoices()` returns installed iOS voices for the Device Voice selector.
 - `configure({ repeatMode, rate, voiceUri, pauseMs })`
 - `playQueue({ items, startIndex, repeatMode })`
 - `pause()`, `resume()`, `stop()`
@@ -37,7 +38,7 @@ The plugin methods expected by the web adapter are:
 
 ## Remaining release checks
 
-- Verify voice identifiers from the browser map correctly to installed iOS speech voices; otherwise use the documented English fallback.
+- Verify selected iOS voice identifiers and fallback behavior on a physical iPhone.
 - Complete and verify `continuous` chapter-to-chapter playback.
 - Verify repeat modes and sleep timer behavior while locked.
 - Verify incoming-call/Siri interruption recovery and headphone unplug pause behavior.
