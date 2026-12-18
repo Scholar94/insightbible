@@ -27,6 +27,7 @@ class BibleAudioEngine {
   private nextDelayTimerId: number | null = null;
   private sleepEndsAt: number | null = null;
   private sessionToken = 0;
+  private mediaSessionConfigured = false;
 
   public isSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -39,6 +40,67 @@ class BibleAudioEngine {
 
   public setCallbacks(cb: AudioEngineCallbacks) {
     this.callbacks = cb;
+    this.configureMediaSession();
+  }
+
+  /**
+   * Exposes playback state and transport controls to supported operating-system
+   * media surfaces (lock screen, notification shade, headset and media keys).
+   * The Web Speech API itself is controlled by the browser, so background
+   * continuation still depends on the browser and operating system.
+   */
+  private configureMediaSession() {
+    if (this.mediaSessionConfigured || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+
+    const session = navigator.mediaSession;
+    const safelySetHandler = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler
+    ) => {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        // Some browsers implement only a subset of Media Session actions.
+      }
+    };
+
+    safelySetHandler('play', () => {
+      if (this.state === 'paused') this.resume();
+      else if (this.state === 'idle' && this.queue.length > 0) {
+        this.playQueue(this.queue, this.currentIndex, this.repeatMode);
+      }
+    });
+    safelySetHandler('pause', () => this.pause());
+    safelySetHandler('previoustrack', () => this.prevVerse());
+    safelySetHandler('nexttrack', () => this.nextVerse());
+    safelySetHandler('stop', () => this.stop());
+    this.mediaSessionConfigured = true;
+    this.syncMediaSessionState();
+  }
+
+  private syncMediaSessionState() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState =
+        this.state === 'playing' ? 'playing' : this.state === 'paused' ? 'paused' : 'none';
+    } catch {
+      // Ignore unsupported or restricted media-session state updates.
+    }
+  }
+
+  private updateMediaSessionMetadata(item: AudioQueueItem) {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    const artwork = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')?.href;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${item.bookId} ${item.chapter}:${item.verse}`,
+        artist: 'BIBLE INSIGHT',
+        album: 'Audio Bible',
+        ...(artwork ? { artwork: [{ src: artwork, sizes: '180x180', type: 'image/png' }] } : {}),
+      });
+    } catch {
+      // Metadata is an enhancement; playback must work without it.
+    }
   }
 
   public configure(opts: {
@@ -91,6 +153,7 @@ class BibleAudioEngine {
     this.queue = items;
     this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
     this.state = 'playing';
+    this.syncMediaSessionState();
     this.callbacks.onStateChange?.('playing');
     this.speakCurrent();
   }
@@ -100,12 +163,14 @@ class BibleAudioEngine {
     this.clearTimers();
     window.speechSynthesis.pause();
     this.state = 'paused';
+    this.syncMediaSessionState();
     this.callbacks.onStateChange?.('paused');
   }
 
   public resume() {
     if (!this.isSupported() || this.state !== 'paused') return;
     this.state = 'playing';
+    this.syncMediaSessionState();
     this.callbacks.onStateChange?.('playing');
     if (window.speechSynthesis.paused) {
       window.speechSynthesis.resume();
@@ -119,6 +184,7 @@ class BibleAudioEngine {
     this.clearTimers();
     this.cancelNativeSpeech();
     this.state = 'idle';
+    this.syncMediaSessionState();
     this.callbacks.onStateChange?.('idle');
   }
 
@@ -138,6 +204,7 @@ class BibleAudioEngine {
       this.speakCurrent();
     } else {
       this.callbacks.onVerseStart?.(this.queue[this.currentIndex], this.currentIndex, this.queue.length);
+      this.updateMediaSessionMetadata(this.queue[this.currentIndex]);
     }
   }
 
@@ -153,6 +220,7 @@ class BibleAudioEngine {
       this.speakCurrent();
     } else {
       this.callbacks.onVerseStart?.(this.queue[this.currentIndex], this.currentIndex, this.queue.length);
+      this.updateMediaSessionMetadata(this.queue[this.currentIndex]);
     }
   }
 
@@ -176,6 +244,8 @@ class BibleAudioEngine {
 
     const token = ++this.sessionToken;
     this.callbacks.onVerseStart?.(item, this.currentIndex, this.queue.length);
+    this.updateMediaSessionMetadata(item);
+    this.syncMediaSessionState();
 
     const utterance = new SpeechSynthesisUtterance(item.text);
     utterance.rate = this.rate;
@@ -194,6 +264,7 @@ class BibleAudioEngine {
       if (token !== this.sessionToken) return;
       if (ev.error === 'interrupted' || ev.error === 'canceled') return;
       this.state = 'idle';
+      this.syncMediaSessionState();
       this.callbacks.onStateChange?.('idle');
       this.callbacks.onError?.(`Audio playback paused (${ev.error}).`);
     };
@@ -250,6 +321,7 @@ class BibleAudioEngine {
     }
 
     this.state = 'idle';
+    this.syncMediaSessionState();
     this.callbacks.onStateChange?.('idle');
     this.callbacks.onQueueFinished?.();
   }
