@@ -46,8 +46,7 @@ public class BibleAudioPlaybackService extends Service {
         if (ACTION_UPDATE.equals(action)) {
             title = intent.getStringExtra("title") == null ? title : intent.getStringExtra("title");
             state = intent.getStringExtra("state") == null ? state : intent.getStringExtra("state");
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
+            updateNotification(this, title, state);
             return START_NOT_STICKY;
         }
         if (ACTION_PLAY.equals(action) || ACTION_PAUSE.equals(action) || ACTION_NEXT.equals(action)
@@ -74,27 +73,36 @@ public class BibleAudioPlaybackService extends Service {
     }
 
     private Notification buildNotification() {
+        return buildNotification(this, title, state);
+    }
+
+    public static void updateNotification(Context context, String title, String state) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(context, title, state));
+    }
+
+    private static Notification buildNotification(Context context, String title, String state) {
         boolean playing = "playing".equals(state);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("BIBLE INSIGHT")
             .setContentText(title)
             .setOnlyAlertOnce(true)
             .setOngoing(playing)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(action(android.R.drawable.ic_media_previous, "Previous", ACTION_PREVIOUS))
-            .addAction(action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+            .addAction(action(context, android.R.drawable.ic_media_previous, "Previous", ACTION_PREVIOUS))
+            .addAction(action(context, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                 playing ? "Pause" : "Play", playing ? ACTION_PAUSE : ACTION_PLAY))
-            .addAction(action(android.R.drawable.ic_media_next, "Next", ACTION_NEXT))
-            .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "Stop", ACTION_STOP));
+            .addAction(action(context, android.R.drawable.ic_media_next, "Next", ACTION_NEXT))
+            .addAction(action(context, android.R.drawable.ic_menu_close_clear_cancel, "Stop", ACTION_STOP));
         return builder.build();
     }
 
-    private NotificationCompat.Action action(int icon, String label, String action) {
-        Intent intent = new Intent(this, BibleAudioPlaybackService.class).setAction(action);
+    private static NotificationCompat.Action action(Context context, int icon, String label, String action) {
+        Intent intent = new Intent(context, BibleAudioPlaybackService.class).setAction(action);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent pending = PendingIntent.getService(this, action.hashCode(), intent, flags);
+        PendingIntent pending = PendingIntent.getService(context, action.hashCode(), intent, flags);
         return new NotificationCompat.Action.Builder(icon, label, pending).build();
     }
 
