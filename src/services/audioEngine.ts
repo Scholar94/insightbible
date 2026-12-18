@@ -70,6 +70,13 @@ class BibleAudioEngine {
     return window.speechSynthesis.getVoices();
   }
 
+  public async getVoicesAsync(): Promise<SpeechSynthesisVoice[]> {
+    if (nativeAudioBridge.isAvailable()) {
+      return nativeAudioBridge.getVoices();
+    }
+    return this.getVoices();
+  }
+
   public setCallbacks(cb: AudioEngineCallbacks) {
     this.callbacks = cb;
     this.configureMediaSession();
