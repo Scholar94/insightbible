@@ -32,6 +32,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     private final List<JSONObject> queue = new ArrayList<>();
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private boolean ttsInitializationFailed = false;
     private boolean pendingStart = false;
     private int currentIndex = 0;
     private int generation = 0;
@@ -80,6 +81,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     @Override
     public void onInit(int status) {
         if (status != TextToSpeech.SUCCESS) {
+            ttsInitializationFailed = true;
             emit("error", "Android text-to-speech could not be initialized.");
             return;
         }
