@@ -1,4 +1,5 @@
 name: Build native BIBLE INSIGHT projects
+# Native source and generated projects are committed explicitly; CI stays read-only.
 
 on:
   push:
