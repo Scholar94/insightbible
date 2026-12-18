@@ -64,7 +64,9 @@ class BibleAudioEngine {
   }
 
   public getVoices(): SpeechSynthesisVoice[] {
-    if (!this.isSupported()) return [];
+    // Native hosts use OS voices through AVSpeechSynthesizer / Android TextToSpeech.
+    // Never touch the browser SpeechSynthesis API in a native-only webview.
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
     return window.speechSynthesis.getVoices();
   }
 
@@ -166,12 +168,17 @@ class BibleAudioEngine {
   }
 
   public setSleepTimer(minutes: number | null) {
-    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
-      void nativeAudioBridge.setSleepTimer(minutes);
-    }
     if (this.sleepTimerId !== null) {
       window.clearTimeout(this.sleepTimerId);
       this.sleepTimerId = null;
+    }
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      // The native plugin owns this timer so it continues while the app is suspended.
+      this.sleepEndsAt = minutes && minutes > 0 ? Date.now() + minutes * 60 * 1000 : null;
+      void nativeAudioBridge.setSleepTimer(minutes).catch((error) => {
+        this.callbacks.onError?.(error instanceof Error ? error.message : 'Could not set the native sleep timer.');
+      });
+      return;
     }
     if (!minutes || minutes <= 0) {
       this.sleepEndsAt = null;
@@ -194,13 +201,24 @@ class BibleAudioEngine {
       this.state = 'playing';
       this.syncMediaSessionState();
       this.callbacks.onStateChange?.('playing');
-      void nativeAudioBridge.configure({ repeatMode: this.repeatMode, rate: this.rate, voiceUri: this.voiceUri, pauseMs: this.pauseMs });
-      void nativeAudioBridge.playQueue(items, this.currentIndex, this.repeatMode).catch((error) => {
-        this.state = 'idle';
-        this.syncMediaSessionState();
-        this.callbacks.onStateChange?.('idle');
-        this.callbacks.onError?.(error instanceof Error ? error.message : 'Native Audio Bible could not start.');
-      });
+      // Keep native configuration and queue startup ordered. Starting the queue
+      // before configure resolves can apply stale rate/voice/repeat settings.
+      void (async () => {
+        try {
+          await nativeAudioBridge.configure({
+            repeatMode: this.repeatMode,
+            rate: this.rate,
+            voiceUri: this.voiceUri,
+            pauseMs: this.pauseMs,
+          });
+          await nativeAudioBridge.playQueue(items, this.currentIndex, this.repeatMode);
+        } catch (error) {
+          this.state = 'idle';
+          this.syncMediaSessionState();
+          this.callbacks.onStateChange?.('idle');
+          this.callbacks.onError?.(error instanceof Error ? error.message : 'Native Audio Bible could not start.');
+        }
+      })();
       return;
     }
     this.usingNativeEngine = false;
@@ -324,7 +342,7 @@ class BibleAudioEngine {
 
   private cancelNativeSpeech() {
     this.clearTimers();
-    if (this.isSupported()) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
   }
