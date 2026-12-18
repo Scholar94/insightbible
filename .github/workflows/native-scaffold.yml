@@ -14,7 +14,7 @@ on:
       - '.github/workflows/native-scaffold.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: native-scaffold
