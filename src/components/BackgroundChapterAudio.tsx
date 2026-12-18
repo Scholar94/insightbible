@@ -44,7 +44,6 @@ export const BackgroundChapterAudio: React.FC<BackgroundChapterAudioProps> = ({ 
   };
 
   const isActive = snapshot.state === 'playing' || snapshot.state === 'paused' || snapshot.state === 'loading';
-  const progress = snapshot.duration > 0 ? (snapshot.currentTime / snapshot.duration) * 100 : 0;
 
   return (
     <section className="rounded-xl border p-5 space-y-4" style={{ borderColor: 'var(--accent-gold)', backgroundColor: 'var(--bg-surface)' }}>
