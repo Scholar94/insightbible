@@ -113,6 +113,11 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       pauseMs: prefs.audioPauseMs,
     });
 
+    if (repeatMode === 'continuous' && scope !== 'chapter') {
+      setAudioLicenceNotice('Continuous chapter playback requires the Entire Chapter scope. Select Entire Chapter and start playback again.');
+      return;
+    }
+
     if (scope === 'single') {
       const target = chapterVerses.find((v) => v.verse === verseStart);
       if (!target) return;
