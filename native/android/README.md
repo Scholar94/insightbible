@@ -19,7 +19,7 @@ The Android Capacitor implementation is located in:
 - Android TextToSpeech does not expose a portable pause cursor through this implementation. Resume restarts the active verse from its beginning.
 - The Audio Bible voice selector now lists installed Android TTS voices and applies the selected local voice when available; unavailable voice IDs fall back to the system default.
 - Audio-focus behavior, Bluetooth/headset transport, notification-permission handling, and physical-device background tests remain to be completed.
-- Continuous chapter-to-chapter playback still needs a queue-extension contract shared with the React layer; the current native queue completes the supplied selection and then stops.
+- Continuous playback is now prepared by the React layer as one ordered queue containing the selected chapter and every remaining chapter in that book. The native service can continue through the prepared queue without needing JavaScript to fetch the next chapter while the phone is locked.
 
 ## Build status
 
