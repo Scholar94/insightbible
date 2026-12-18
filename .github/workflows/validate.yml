@@ -7,14 +7,44 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  validate:
+  bootstrap-capacitor:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out the pull request branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Add Capacitor 8 and generate the locked dependency file
+        shell: bash
+        run: |
+          if ! grep -q '"@capacitor/core"' package.json; then
+            bun add @capacitor/core@8.7.1
+            bun add --dev @capacitor/cli@8.7.1 @capacitor/ios@8.7.1 @capacitor/android@8.7.1
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json bun.lock
+            git commit -m "chore: install Capacitor native dependencies"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          else
+            echo "Capacitor dependencies and lockfile are already present."
+          fi
+
+  validate:
+    needs: bootstrap-capacitor
+    if: always() && (needs.bootstrap-capacitor.result == 'success' || needs.bootstrap-capacitor.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out latest pull request branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
       - name: Install locked dependencies
