@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Headphones,
   Moon,
@@ -219,6 +220,16 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       </header>
 
       <BackgroundChapterAudio bookId={bookId} chapter={chapter} />
+
+      {!Capacitor.isNativePlatform() && (
+        <div
+          role="note"
+          className="rounded-xl border p-3 text-xs"
+          style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+        >
+          <strong>Browser edition:</strong> Verse-by-verse speech uses your browser's speech engine and may pause when Safari or the browser is minimized or your screen is locked. Native background playback requires the installed iOS or Android app. The chapter recording player above is a separate audio stream.
+        </div>
+      )}
 
       {audioLicenceNotice && (
         <div
