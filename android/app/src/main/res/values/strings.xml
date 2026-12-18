@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BIBLE INSIGHT</string>
+    <string name="title_activity_main">BIBLE INSIGHT</string>
+    <string name="package_name">org.scholar94.bibleinsight</string>
+    <string name="custom_url_scheme">org.scholar94.bibleinsight</string>
+</resources>
