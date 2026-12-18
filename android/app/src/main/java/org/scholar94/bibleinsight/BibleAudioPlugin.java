@@ -135,8 +135,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
             @Override public void onError(String utteranceId) {
                 handler.post(() -> {
                     if (utteranceId.equals(activeUtteranceId)) {
+                        abandonAudioFocus();
                         setState("idle");
                         emit("error", "Android speech playback failed.");
+                        stopForegroundPlayback();
                     }
                 });
             }
@@ -314,6 +316,9 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
             return;
         }
         setState("idle");
+        if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
+        sleepTimer = null;
+        abandonAudioFocus();
         emit("queueFinished", null);
         stopForegroundPlayback();
     }
