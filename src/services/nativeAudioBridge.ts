@@ -36,6 +36,7 @@ const BibleAudio = registerPlugin<NativeBibleAudioPlugin>('BibleAudio');
 class NativeAudioBridge {
   private plugin: NativeBibleAudioPlugin | null = null;
   private listenerReady = false;
+  private listenerPromise: Promise<void> | null = null;
   private eventHandler: ((event: NativeBibleAudioEvent) => void) | null = null;
 
   getPlugin(): NativeBibleAudioPlugin | null {
@@ -53,8 +54,15 @@ class NativeAudioBridge {
     this.plugin = plugin;
     this.eventHandler = handler;
     if (this.listenerReady) return;
-    await plugin.addListener('playbackEvent', (event) => this.eventHandler?.(event));
-    this.listenerReady = true;
+    if (this.listenerPromise) return this.listenerPromise;
+    this.listenerPromise = plugin.addListener('playbackEvent', (event) => this.eventHandler?.(event))
+      .then(() => {
+        this.listenerReady = true;
+      })
+      .finally(() => {
+        this.listenerPromise = null;
+      });
+    return this.listenerPromise;
   }
 
   async configure(options: {
