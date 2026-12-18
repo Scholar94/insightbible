@@ -6,6 +6,7 @@ on:
       - feature/native-background-audio-foundation
     paths:
       - 'native/ios/**'
+      - 'android/**'
       - 'capacitor.config.ts'
       - 'package.json'
       - 'bun.lock'
