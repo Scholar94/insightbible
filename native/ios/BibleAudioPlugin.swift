@@ -8,6 +8,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
     public let identifier = "BibleAudioPlugin"
     public let jsName = "BibleAudio"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getVoices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "playQueue", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
@@ -69,6 +70,21 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
             try session.setActive(true)
         } catch {
             emit(type: "error", message: "Unable to activate background audio: \(error.localizedDescription)")
+        }
+    }
+
+    @objc func getVoices(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let voices = AVSpeechSynthesisVoice.speechVoices().map { voice in
+                return [
+                    "voiceURI": voice.identifier,
+                    "name": voice.name,
+                    "lang": voice.language,
+                    "localService": true,
+                    "default": false
+                ] as [String: Any]
+            }
+            call.resolve(["voices": voices])
         }
     }
 
