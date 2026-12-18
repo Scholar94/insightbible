@@ -1,0 +1,88 @@
+name: Build native BIBLE INSIGHT projects
+
+on:
+  push:
+    branches:
+      - feature/native-background-audio-foundation
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-scaffold
+  cancel-in-progress: false
+
+jobs:
+  generate-and-build:
+    if: "!contains(github.event.head_commit.message, '[native scaffold generated]')"
+    runs-on: macos-26
+    steps:
+      - name: Check out native development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/native-background-audio-foundation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Set up Java for Android
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Build web assets
+        run: bun run build
+      - name: Generate iOS project
+        run: |
+          if [ ! -d ios ]; then
+            bunx cap add ios
+          fi
+      - name: Generate Android project
+        run: |
+          if [ ! -d android ]; then
+            bunx cap add android
+          fi
+      - name: Sync Capacitor platforms
+        run: bunx cap sync
+      - name: Build Android debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Commit generated native projects
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios android
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: generate native iOS and Android projects [native scaffold generated]"
+            git push origin feature/native-background-audio-foundation
+          else
+            echo "Native projects are already committed."
+          fi
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bible-insight-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+      - name: Upload iOS simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: bible-insight-ios-simulator
+          path: |
+            build/Build/Products/Debug-iphonesimulator/App.app
+            ~/Library/Developer/Xcode/DerivedData/**/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: warn
