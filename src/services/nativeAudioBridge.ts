@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { AudioRepeatMode } from '../types';
 import type { AudioQueueItem } from './audioEngine';
 
@@ -25,16 +26,7 @@ export interface NativeBibleAudioPlugin {
   ): Promise<{ remove: () => Promise<void> }> | { remove: () => Promise<void> };
 }
 
-declare global {
-  interface Window {
-    Capacitor?: {
-      isNativePlatform?: () => boolean;
-      Plugins?: {
-        BibleAudio?: NativeBibleAudioPlugin;
-      };
-    };
-  }
-}
+const BibleAudio = registerPlugin<NativeBibleAudioPlugin>('BibleAudio');
 
 /**
  * Optional native adapter. The browser build has no dependency on Capacitor:
@@ -46,10 +38,8 @@ class NativeAudioBridge {
   private eventHandler: ((event: NativeBibleAudioEvent) => void) | null = null;
 
   getPlugin(): NativeBibleAudioPlugin | null {
-    if (typeof window === 'undefined') return null;
-    const capacitor = window.Capacitor;
-    if (!capacitor?.isNativePlatform?.()) return null;
-    return capacitor.Plugins?.BibleAudio || null;
+    if (!Capacitor.isNativePlatform()) return null;
+    return BibleAudio;
   }
 
   isAvailable(): boolean {
