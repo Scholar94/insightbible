@@ -40,6 +40,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     private String state = "idle";
     private float speechRate = 1.0f;
     private int pauseMs = 1000;
+    private String voiceName = "";
     private Runnable sleepTimer;
 
     private final BroadcastReceiver controlReceiver = new BroadcastReceiver() {
@@ -85,6 +86,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         ttsReady = true;
         tts.setLanguage(Locale.getDefault());
         tts.setSpeechRate(speechRate);
+        applyPreferredVoice();
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String utteranceId) {}
             @Override public void onDone(String utteranceId) {
@@ -111,23 +113,35 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
 
     @PluginMethod
     public void getVoices(PluginCall call) {
+        getVoicesWhenReady(call, 0);
+    }
+
+    private void getVoicesWhenReady(PluginCall call, int attempt) {
         if (!ttsReady || tts == null) {
-            handler.postDelayed(() -> getVoices(call), 250);
+            if (attempt >= 20) {
+                call.reject("The device speech engine did not become ready. Please try again.");
+                return;
+            }
+            handler.postDelayed(() -> getVoicesWhenReady(call, attempt + 1), 200);
             return;
         }
         JSArray voices = new JSArray();
         try {
+            Voice defaultVoice = tts.getDefaultVoice();
             for (Voice voice : tts.getVoices()) {
+                // Offer only locally available voices so this feature does not
+                // unexpectedly depend on network speech services or data charges.
+                if (voice.isNetworkConnectionRequired()) continue;
                 JSObject item = new JSObject();
                 item.put("voiceURI", voice.getName());
                 item.put("name", voice.getName());
                 item.put("lang", voice.getLocale().toLanguageTag());
-                item.put("localService", !voice.isNetworkConnectionRequired());
-                item.put("default", false);
+                item.put("localService", true);
+                item.put("default", defaultVoice != null && defaultVoice.getName().equals(voice.getName()));
                 voices.put(item);
             }
         } catch (Exception error) {
-            call.reject("Could not read the installed Android speech voices.");
+            call.reject("Could not read the installed offline Android speech voices.");
             return;
         }
         JSObject result = new JSObject();
@@ -140,19 +154,27 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         repeatMode = call.getString("repeatMode", repeatMode);
         speechRate = (float) Math.max(0.5, Math.min(2.0, call.getDouble("rate", (double) speechRate)));
         pauseMs = Math.max(0, call.getInt("pauseMs", pauseMs));
+        voiceName = call.getString("voiceUri", voiceName);
         if (ttsReady) {
             tts.setSpeechRate(speechRate);
-            String requestedVoice = call.getString("voiceUri", "");
-            if (!requestedVoice.isEmpty()) {
-                for (Voice voice : tts.getVoices()) {
-                    if (requestedVoice.equals(voice.getName())) {
-                        tts.setVoice(voice);
-                        break;
-                    }
-                }
-            }
+            applyPreferredVoice();
         }
         call.resolve();
+    }
+
+    private void applyPreferredVoice() {
+        if (!ttsReady || tts == null || voiceName == null || voiceName.isEmpty()) return;
+        try {
+            for (Voice voice : tts.getVoices()) {
+                if (voiceName.equals(voice.getName()) && !voice.isNetworkConnectionRequired()) {
+                    tts.setVoice(voice);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+            // Keep the operating system's current default voice if the selected
+            // voice is no longer installed or cannot be activated.
+        }
     }
 
     @PluginMethod
