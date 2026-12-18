@@ -205,6 +205,9 @@ class BibleAudioEngine {
       // before configure resolves can apply stale rate/voice/repeat settings.
       void (async () => {
         try {
+          // Ensure native verse/state events are subscribed before playback can
+          // begin; otherwise the first verse event can be lost on fast taps.
+          await nativeAudioBridge.subscribe((event) => this.handleNativeEvent(event));
           await nativeAudioBridge.configure({
             repeatMode: this.repeatMode,
             rate: this.rate,
