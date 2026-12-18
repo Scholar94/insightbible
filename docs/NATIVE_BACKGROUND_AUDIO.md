@@ -13,13 +13,22 @@ This is a native-app capability. The GitHub Pages/PWA build remains the browser 
 
 Do not silently replace the verse engine with the chapter recording: that would remove translation selection, verse-range precision, highlights, repeat modes, and per-verse navigation.
 
-## Implementation progress (18 December 2026)\n\n- Added a typed optional native playback bridge contract at `src/services/nativeAudioBridge.ts`.\n- Updated `src/services/audioEngine.ts` to route queue playback and transport actions to a registered native `BibleAudio` plugin when the app is running in a native Capacitor host; the browser Web Speech fallback remains in place.
-- Hardened native playback startup so plugin configuration completes before the verse queue starts; guarded browser-only speech APIs in native webviews; delegated native sleep timers exclusively to the native plugin so a suspended JavaScript timer cannot stop or duplicate playback.\n- Added an initial iOS `AVSpeechSynthesizer` plugin source at `native/ios/BibleAudioPlugin.swift` and iOS integration/release notes at `native/ios/README.md`.\n- Added Capacitor 8.7.1 runtime, iOS/Android platform packages, CLI, `capacitor.config.ts`, and native platform helper scripts. The Bun lockfile was generated and committed by a successful GitHub Actions bootstrap run.
+## Implementation progress (18 December 2026)
+
+- Added a typed optional native playback bridge contract at `src/services/nativeAudioBridge.ts`.
+- Updated `src/services/audioEngine.ts` to route queue playback and transport actions to a registered native `BibleAudio` plugin when the app is running in a native Capacitor host; the browser Web Speech fallback remains in place.
+- Hardened native playback startup so plugin configuration completes before the verse queue starts; guarded browser-only speech APIs in native webviews; delegated native sleep timers exclusively to the native plugin so a suspended JavaScript timer cannot stop or duplicate playback.
+- Added an initial iOS `AVSpeechSynthesizer` plugin source at `native/ios/BibleAudioPlugin.swift` and iOS integration/release notes at `native/ios/README.md`.
+- Added Capacitor 8.7.1 runtime, iOS/Android platform packages, CLI, `capacitor.config.ts`, and native platform helper scripts. The Bun lockfile was generated and committed by a successful GitHub Actions bootstrap run.
 - Updated the bridge to use Capacitor's supported `registerPlugin('BibleAudio')` API rather than the legacy `window.Capacitor.Plugins` lookup.
 - Generated and committed Capacitor iOS and Android projects using a free GitHub macOS runner.
 - Wired `BibleAudioPlugin.swift` into the iOS App target, registered it through a custom `CAPBridgeViewController`, and enabled the iOS `UIBackgroundModes = audio` setting.
 - GitHub Actions successfully built the web assets, Android debug APK, and iOS Simulator app after native plugin registration. This confirms the iOS Swift plugin compiles against Capacitor 8.7.1; it does not prove real-device lock-screen playback.
-- Android currently has the generated Capacitor shell only; its TextToSpeech foreground-service plugin is still outstanding. The current Pages/PWA app continues using browser speech.\n\n## Target architecture
+- Added an Android Capacitor `BibleAudio` plugin backed by the device's built-in `TextToSpeech` engine, registered it in `MainActivity`, and added a foreground media-playback notification service with previous/play-pause/next/stop actions.
+- The Android debug APK build passed after this implementation was added. Android pause currently restarts the active verse on resume because Android `TextToSpeech` does not provide a portable pause cursor; full parity for voice selection, continuous chapter-to-chapter playback, audio focus, and physical-device lock-screen tests remains outstanding.
+- The current GitHub Pages/PWA deployment remains browser-based; native changes are isolated on the draft PR branch and have not been merged into `main`.
+
+## Target architecture
 
 Keep the current React UI and introduce a native playback adapter behind the existing `audioEngine` interface.
 
@@ -64,7 +73,7 @@ Test each item on a physical iPhone and Android device, not only a desktop brows
 
 ## Build and release requirements
 
-- Capacitor runtime dependencies, generated iOS/Android projects, plugin registration, Android implementation, and native build workflows must still be added and wired to the existing Vite build.
+- Capacitor runtime dependencies, generated iOS/Android projects, plugin registration, and cloud native build workflows are now present on the development branch. Remaining work is behavior parity, robust native lifecycle handling, and real-device verification.
 - GitHub Pages continues to host only the web/PWA build. It cannot deliver native background execution by itself.
 - iOS compilation and physical-device verification require macOS and Xcode. Windows can be used for React/TypeScript work and Android development, but it cannot compile an iOS app.
 - Local Xcode testing does not require a paid Apple Developer Program membership. App Store distribution does.
