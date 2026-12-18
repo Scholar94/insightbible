@@ -4,6 +4,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
@@ -43,9 +47,33 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     private int pauseMs = 1000;
     private String voiceName = "";
     private Runnable sleepTimer;
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private boolean resumeAfterFocusGain = false;
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            if (resumeAfterFocusGain) {
+                resumeAfterFocusGain = false;
+                resumePlayback();
+            }
+            return;
+        }
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            resumeAfterFocusGain = "playing".equals(state);
+            pauseForAudioInterruption();
+        } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            resumeAfterFocusGain = false;
+            pauseForAudioInterruption();
+        }
+    };
 
     private final BroadcastReceiver controlReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                resumeAfterFocusGain = false;
+                pausePlayback();
+                return;
+            }
             String command = intent.getStringExtra("command");
             if (command == null) return;
             switch (command) {
@@ -62,7 +90,9 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     public void load() {
         super.load();
         tts = new TextToSpeech(getContext(), this);
+        audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         IntentFilter filter = new IntentFilter(BibleAudioPlaybackService.ACTION_CONTROL);
+        filter.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         ContextCompat.registerReceiver(getContext(), controlReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
@@ -87,6 +117,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         }
         ttsReady = true;
         tts.setLanguage(Locale.getDefault());
+        tts.setAudioAttributes(new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build());
         tts.setSpeechRate(speechRate);
         applyPreferredVoice();
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -213,6 +247,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         }
         currentIndex = Math.max(0, Math.min(call.getInt("startIndex", 0), queue.size() - 1));
         repeatMode = call.getString("repeatMode", repeatMode);
+        if (!requestAudioFocus()) {
+            call.reject("Audio playback is currently unavailable because another app owns audio focus.");
+            return;
+        }
         pendingStart = !ttsReady;
         setState("playing");
         startForegroundPlayback();
@@ -290,12 +328,23 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         if (!"playing".equals(state)) return;
         if (tts != null) tts.stop();
         pendingStart = false;
+        resumeAfterFocusGain = false;
+        abandonAudioFocus();
+        setState("paused");
+        updateForegroundNotification("Playback paused");
+    }
+
+    private void pauseForAudioInterruption() {
+        if (!"playing".equals(state)) return;
+        if (tts != null) tts.stop();
+        pendingStart = false;
         setState("paused");
         updateForegroundNotification("Playback paused");
     }
 
     private void resumePlayback() {
         if (!"paused".equals(state)) return;
+        if (!requestAudioFocus()) return;
         if (!ttsReady) { pendingStart = true; return; }
         speakCurrent(); // Android TextToSpeech has no portable pause cursor; resume restarts the active verse.
     }
@@ -306,6 +355,8 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         pendingStart = false;
         if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
         sleepTimer = null;
+        resumeAfterFocusGain = false;
+        abandonAudioFocus();
         setState("idle");
         stopForegroundPlayback();
     }
@@ -346,6 +397,42 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
         payload.put("type", type);
         if (message != null) payload.put("message", message);
         notifyListeners("playbackEvent", payload);
+    }
+
+    private boolean requestAudioFocus() {
+        if (audioManager == null) {
+            audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        }
+        if (audioManager == null) return false;
+        int result;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (audioFocusRequest == null) {
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build();
+                audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(attributes)
+                    .setOnAudioFocusChangeListener(audioFocusListener, handler)
+                    .setWillPauseWhenDucked(true)
+                    .build();
+            }
+            result = audioManager.requestAudioFocus(audioFocusRequest);
+        } else {
+            result = audioManager.requestAudioFocus(
+                audioFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN
+            );
+        }
+        return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+            audioManager.abandonAudioFocusRequest(audioFocusRequest);
+        } else {
+            audioManager.abandonAudioFocus(audioFocusListener);
+        }
     }
 
     private void startForegroundPlayback() {
