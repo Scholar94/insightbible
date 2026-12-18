@@ -56,6 +56,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
   const [highlightCount, setHighlightCount] = useState(0);
   const [audioLicenceNotice, setAudioLicenceNotice] = useState<string | null>(null);
+  const [continuousPreparing, setContinuousPreparing] = useState(false);
 
   const bookMeta = BOOK_MAP.get(bookId) || CANONICAL_BOOKS[0];
 
@@ -131,6 +132,55 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
 
     if (scope === 'chapter') {
       const items = chapterVerses.map((v) => ({ bookId, chapter, verse: v.verse, text: v.text }));
+      if (repeatMode === 'continuous') {
+        // Prepare the remaining chapters of this book before handing the queue
+        // to the native engine. The native queue then continues without needing
+        // JavaScript to wake up between chapters while the phone is locked.
+        setContinuousPreparing(true);
+        setAudioLicenceNotice(null);
+        try {
+          const remainingChapters = Array.from(
+            { length: Math.max(0, bookMeta.chapters - chapter) },
+            (_, index) => chapter + index + 1
+          );
+          const loaded: Array<{ chapter: number; verses: { verse: number; text: string }[] } | undefined> =
+            new Array(remainingChapters.length);
+          let cursor = 0;
+          const worker = async () => {
+            while (cursor < remainingChapters.length) {
+              const position = cursor++;
+              const nextChapter = remainingChapters[position];
+              const verses = await getChapterVerses(audioVersionId, bookId, nextChapter);
+              loaded[position] = { chapter: nextChapter, verses };
+            }
+          };
+          await Promise.all(
+            Array.from({ length: Math.min(4, remainingChapters.length) }, () => worker())
+          );
+          for (const entry of loaded) {
+            if (!entry) continue;
+            items.push(...entry.verses.map((v) => ({
+              bookId,
+              chapter: entry.chapter,
+              verse: v.verse,
+              text: v.text,
+            })));
+          }
+          if (items.length === 0) throw new Error('No readable verses were found in the selected chapters.');
+          onPlayQueue(items, 'continuous');
+        } catch (error) {
+          setAudioLicenceNotice(
+            error instanceof TranslationAccessError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'Could not prepare the remaining chapters for continuous playback.'
+          );
+        } finally {
+          setContinuousPreparing(false);
+        }
+        return;
+      }
       onPlayQueue(items, repeatMode === 'repeat_one' ? 'repeat_chapter' : repeatMode);
       return;
     }
@@ -171,7 +221,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
           className="rounded-xl border p-4 text-xs"
           style={{ borderColor: '#D97706', backgroundColor: 'var(--bg-subtle)', color: '#B45309' }}
         >
-          <strong>Licence Required ({audioVersionId}):</strong> {audioLicenceNotice}
+          <strong>Audio Bible notice ({audioVersionId}):</strong> {audioLicenceNotice}
         </div>
       )}
 
@@ -239,11 +289,12 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
               <button
                 type="button"
                 onClick={handleStartListening}
-                className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold cursor-pointer"
+                disabled={continuousPreparing}
+                className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                 style={{ backgroundColor: 'var(--accent-navy)', color: '#FFFFFF' }}
               >
                 <Play className="w-4 h-4" />
-                <span>Play Selection</span>
+                <span>{continuousPreparing ? 'Preparing chapters…' : 'Play Selection'}</span>
               </button>
             )}
 
@@ -428,7 +479,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
                 { id: 'repeat_selection', label: 'Repeat Selected Group', icon: Repeat },
                 { id: 'repeat_chapter', label: 'Repeat Chapter', icon: Repeat },
                 { id: 'repeat_highlights', label: 'Repeat Highlights', icon: Repeat },
-                { id: 'continuous', label: 'Continuous Chapters', icon: Volume2 },
+                { id: 'continuous', label: 'Continuous to Book End', icon: Volume2 },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -449,6 +500,11 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
                 </button>
               ))}
             </div>
+            {repeatMode === 'continuous' && scope === 'chapter' && (
+              <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                Loads the selected chapter and every remaining chapter in {bookMeta.name} into one queue, so playback can continue while the app is locked.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
