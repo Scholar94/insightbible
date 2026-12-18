@@ -355,16 +355,12 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     }
 
     private void updateForegroundNotification(String title) {
-        Intent intent = new Intent(getContext(), BibleAudioPlaybackService.class)
-            .setAction(BibleAudioPlaybackService.ACTION_UPDATE)
-            .putExtra("title", title)
-            .putExtra("state", state);
-        getContext().startService(intent);
+        // The playback service is already foregrounded. Update its notification
+        // directly so verse changes remain safe when the activity is backgrounded.
+        BibleAudioPlaybackService.updateNotification(getContext(), title, state);
     }
 
     private void stopForegroundPlayback() {
-        Intent intent = new Intent(getContext(), BibleAudioPlaybackService.class)
-            .setAction(BibleAudioPlaybackService.ACTION_FINISH);
-        getContext().startService(intent);
+        getContext().stopService(new Intent(getContext(), BibleAudioPlaybackService.class));
     }
 }
