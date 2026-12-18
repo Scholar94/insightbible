@@ -12,6 +12,7 @@ export interface NativeBibleAudioEvent {
 }
 
 export interface NativeBibleAudioPlugin {
+  getVoices(): Promise<{ voices: Array<{ voiceURI: string; name: string; lang: string; localService: boolean; default: boolean }> }>;
   configure(options: { repeatMode: AudioRepeatMode; rate: number; voiceUri: string; pauseMs: number }): Promise<void>;
   playQueue(options: { items: AudioQueueItem[]; startIndex: number; repeatMode: AudioRepeatMode }): Promise<void>;
   pause(): Promise<void>;
@@ -68,6 +69,19 @@ class NativeAudioBridge {
     } finally {
       this.listenerPromise = null;
     }
+  }
+
+  async getVoices(): Promise<SpeechSynthesisVoice[]> {
+    const plugin = this.getPlugin();
+    if (!plugin) return [];
+    const response = await plugin.getVoices();
+    return response.voices.map((voice) => ({
+      voiceURI: voice.voiceURI,
+      name: voice.name,
+      lang: voice.lang,
+      localService: voice.localService,
+      default: voice.default,
+    } as SpeechSynthesisVoice));
   }
 
   async configure(options: {
