@@ -1,0 +1,26 @@
+# Android native Audio Bible module
+
+The Android Capacitor implementation is located in:
+
+- `android/app/src/main/java/org/scholar94/bibleinsight/BibleAudioPlugin.java`
+- `android/app/src/main/java/org/scholar94/bibleinsight/BibleAudioPlaybackService.java`
+
+## Current implementation
+
+- Uses Android's built-in `TextToSpeech` engine; no paid API or network TTS.
+- Registers the `BibleAudio` Capacitor plugin from `MainActivity`.
+- Runs a foreground media-playback service while a verse queue is active.
+- Provides notification actions for previous, play/pause, next, and stop.
+- Implements verse queues, rate, repeat-one, repeat-selection, repeat-chapter, repeat-highlights, and a sleep timer.
+- Emits the same `playbackEvent` event contract used by the React audio engine.
+
+## Known limitations before release
+
+- Android TextToSpeech does not expose a portable pause cursor through this implementation. Resume restarts the active verse from its beginning.
+- Android voice selection is not yet exposed in the UI; the device's default TTS voice is used.
+- Audio-focus behavior, Bluetooth/headset transport, notification-permission handling, and physical-device background tests remain to be completed.
+- Continuous chapter-to-chapter playback still needs a queue-extension contract shared with the React layer.
+
+## Build status
+
+The Android debug APK has compiled successfully on the free GitHub Actions macOS runner. Compilation does not replace testing on physical Android devices.
