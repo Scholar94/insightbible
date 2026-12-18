@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 
 import androidx.core.content.ContextCompat;
 
@@ -109,11 +110,48 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     }
 
     @PluginMethod
+    public void getVoices(PluginCall call) {
+        if (!ttsReady || tts == null) {
+            handler.postDelayed(() -> getVoices(call), 250);
+            return;
+        }
+        JSArray voices = new JSArray();
+        try {
+            for (Voice voice : tts.getVoices()) {
+                JSObject item = new JSObject();
+                item.put("voiceURI", voice.getName());
+                item.put("name", voice.getName());
+                item.put("lang", voice.getLocale().toLanguageTag());
+                item.put("localService", !voice.isNetworkConnectionRequired());
+                item.put("default", false);
+                voices.put(item);
+            }
+        } catch (Exception error) {
+            call.reject("Could not read the installed Android speech voices.");
+            return;
+        }
+        JSObject result = new JSObject();
+        result.put("voices", voices);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void configure(PluginCall call) {
         repeatMode = call.getString("repeatMode", repeatMode);
         speechRate = (float) Math.max(0.5, Math.min(2.0, call.getDouble("rate", (double) speechRate)));
         pauseMs = Math.max(0, call.getInt("pauseMs", pauseMs));
-        if (ttsReady) tts.setSpeechRate(speechRate);
+        if (ttsReady) {
+            tts.setSpeechRate(speechRate);
+            String requestedVoice = call.getString("voiceUri", "");
+            if (!requestedVoice.isEmpty()) {
+                for (Voice voice : tts.getVoices()) {
+                    if (requestedVoice.equals(voice.getName())) {
+                        tts.setVoice(voice);
+                        break;
+                    }
+                }
+            }
+        }
         call.resolve();
     }
 
