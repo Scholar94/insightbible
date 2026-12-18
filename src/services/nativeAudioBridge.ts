@@ -54,15 +54,20 @@ class NativeAudioBridge {
     this.plugin = plugin;
     this.eventHandler = handler;
     if (this.listenerReady) return;
-    if (this.listenerPromise) return this.listenerPromise;
-    this.listenerPromise = plugin.addListener('playbackEvent', (event) => this.eventHandler?.(event))
-      .then(() => {
-        this.listenerReady = true;
-      })
-      .finally(() => {
-        this.listenerPromise = null;
-      });
-    return this.listenerPromise;
+    if (this.listenerPromise) {
+      await this.listenerPromise;
+      return;
+    }
+    this.listenerPromise = Promise.resolve(
+      plugin.addListener('playbackEvent', (event) => this.eventHandler?.(event))
+    ).then(() => {
+      this.listenerReady = true;
+    });
+    try {
+      await this.listenerPromise;
+    } finally {
+      this.listenerPromise = null;
+    }
   }
 
   async configure(options: {
