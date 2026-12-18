@@ -1,0 +1,298 @@
+package org.scholar94.bibleinsight;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+@CapacitorPlugin(name = "BibleAudio")
+public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListener {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final List<JSONObject> queue = new ArrayList<>();
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private boolean pendingStart = false;
+    private int currentIndex = 0;
+    private int generation = 0;
+    private String activeUtteranceId = "";
+    private String repeatMode = "none";
+    private String state = "idle";
+    private float speechRate = 1.0f;
+    private int pauseMs = 1000;
+    private Runnable sleepTimer;
+
+    private final BroadcastReceiver controlReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            String command = intent.getStringExtra("command");
+            if (command == null) return;
+            switch (command) {
+                case BibleAudioPlaybackService.ACTION_PLAY: resumePlayback(); break;
+                case BibleAudioPlaybackService.ACTION_PAUSE: pausePlayback(); break;
+                case BibleAudioPlaybackService.ACTION_NEXT: moveBy(1); break;
+                case BibleAudioPlaybackService.ACTION_PREVIOUS: moveBy(-1); break;
+                case BibleAudioPlaybackService.ACTION_STOP: stopPlayback(); break;
+            }
+        }
+    };
+
+    @Override
+    public void load() {
+        super.load();
+        tts = new TextToSpeech(getContext(), this);
+        IntentFilter filter = new IntentFilter(BibleAudioPlaybackService.ACTION_CONTROL);
+        ContextCompat.registerReceiver(getContext(), controlReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override
+    public void handleOnDestroy() {
+        try { getContext().unregisterReceiver(controlReceiver); } catch (Exception ignored) {}
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        handler.removeCallbacksAndMessages(null);
+        super.handleOnDestroy();
+    }
+
+    @Override
+    public void onInit(int status) {
+        if (status != TextToSpeech.SUCCESS) {
+            emit("error", "Android text-to-speech could not be initialized.");
+            return;
+        }
+        ttsReady = true;
+        tts.setLanguage(Locale.getDefault());
+        tts.setSpeechRate(speechRate);
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String utteranceId) {}
+            @Override public void onDone(String utteranceId) {
+                handler.post(() -> {
+                    if (utteranceId.equals(activeUtteranceId) && "playing".equals(state)) {
+                        onUtteranceFinished();
+                    }
+                });
+            }
+            @Override public void onError(String utteranceId) {
+                handler.post(() -> {
+                    if (utteranceId.equals(activeUtteranceId)) {
+                        setState("idle");
+                        emit("error", "Android speech playback failed.");
+                    }
+                });
+            }
+        });
+        if (pendingStart) {
+            pendingStart = false;
+            speakCurrent();
+        }
+    }
+
+    @PluginMethod
+    public void configure(PluginCall call) {
+        repeatMode = call.getString("repeatMode", repeatMode);
+        speechRate = (float) Math.max(0.5, Math.min(2.0, call.getDouble("rate", (double) speechRate)));
+        pauseMs = Math.max(0, call.getInt("pauseMs", pauseMs));
+        if (ttsReady) tts.setSpeechRate(speechRate);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void playQueue(PluginCall call) {
+        JSArray items = call.getArray("items");
+        if (items == null || items.length() == 0) {
+            call.reject("Audio queue is empty.");
+            return;
+        }
+        queue.clear();
+        try {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.getJSONObject(i);
+                if (item != null && item.has("text") && !item.optString("text").isEmpty()) {
+                    queue.add(item);
+                }
+            }
+        } catch (JSONException error) {
+            call.reject("Audio queue contains invalid verse data.", error);
+            return;
+        }
+        if (queue.isEmpty()) {
+            call.reject("There are no readable verses in this selection.");
+            return;
+        }
+        currentIndex = Math.max(0, Math.min(call.getInt("startIndex", 0), queue.size() - 1));
+        repeatMode = call.getString("repeatMode", repeatMode);
+        pendingStart = !ttsReady;
+        setState("playing");
+        startForegroundPlayback();
+        if (ttsReady) speakCurrent();
+        call.resolve();
+    }
+
+    @PluginMethod public void pause(PluginCall call) { pausePlayback(); call.resolve(); }
+    @PluginMethod public void resume(PluginCall call) { resumePlayback(); call.resolve(); }
+    @PluginMethod public void stop(PluginCall call) { stopPlayback(); call.resolve(); }
+    @PluginMethod public void nextVerse(PluginCall call) { moveBy(1); call.resolve(); }
+    @PluginMethod public void previousVerse(PluginCall call) { moveBy(-1); call.resolve(); }
+
+    @PluginMethod
+    public void setSleepTimer(PluginCall call) {
+        if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
+        Integer minutes = call.getInt("minutes");
+        if (minutes != null && minutes > 0) {
+            sleepTimer = this::stopPlayback;
+            handler.postDelayed(sleepTimer, minutes * 60_000L);
+        } else {
+            sleepTimer = null;
+        }
+        call.resolve();
+    }
+
+    private void speakCurrent() {
+        if (!ttsReady || currentIndex < 0 || currentIndex >= queue.size()) return;
+        JSONObject item = queue.get(currentIndex);
+        String text = item.optString("text", "");
+        if (text.isEmpty()) { onUtteranceFinished(); return; }
+        generation++;
+        activeUtteranceId = "bible-verse-" + generation;
+        JSObject payload = new JSObject();
+        payload.put("type", "verseStart");
+        payload.put("item", item);
+        payload.put("index", currentIndex);
+        payload.put("total", queue.size());
+        notifyListeners("playbackEvent", payload);
+        updateForegroundNotification(item.optString("bookId", "Bible") + " " +
+            item.optInt("chapter", 1) + ":" + item.optInt("verse", 1));
+        tts.setSpeechRate(speechRate);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, activeUtteranceId);
+        setState("playing");
+    }
+
+    private void onUtteranceFinished() {
+        if ("repeat_one".equals(repeatMode)) {
+            scheduleNext(pauseMs);
+            return;
+        }
+        if (currentIndex < queue.size() - 1) {
+            currentIndex++;
+            scheduleNext(180);
+            return;
+        }
+        if ("repeat_selection".equals(repeatMode) || "repeat_highlights".equals(repeatMode)
+            || "repeat_chapter".equals(repeatMode)) {
+            currentIndex = 0;
+            scheduleNext(pauseMs);
+            return;
+        }
+        setState("idle");
+        emit("queueFinished", null);
+        stopForegroundPlayback();
+    }
+
+    private void scheduleNext(int delayMs) {
+        handler.postDelayed(() -> {
+            if ("playing".equals(state)) speakCurrent();
+        }, Math.max(0, delayMs));
+    }
+
+    private void pausePlayback() {
+        if (!"playing".equals(state)) return;
+        if (tts != null) tts.stop();
+        pendingStart = false;
+        setState("paused");
+        updateForegroundNotification("Playback paused");
+    }
+
+    private void resumePlayback() {
+        if (!"paused".equals(state)) return;
+        if (!ttsReady) { pendingStart = true; return; }
+        speakCurrent(); // Android TextToSpeech has no portable pause cursor; resume restarts the active verse.
+    }
+
+    private void stopPlayback() {
+        generation++;
+        if (tts != null) tts.stop();
+        pendingStart = false;
+        if (sleepTimer != null) handler.removeCallbacks(sleepTimer);
+        sleepTimer = null;
+        setState("idle");
+        stopForegroundPlayback();
+    }
+
+    private void moveBy(int delta) {
+        if (queue.isEmpty()) return;
+        int next = currentIndex + delta;
+        if (next >= queue.size()) {
+            if ("repeat_chapter".equals(repeatMode) || "repeat_selection".equals(repeatMode)
+                || "repeat_highlights".equals(repeatMode)) next = 0;
+            else { stopPlayback(); emit("queueFinished", null); return; }
+        }
+        currentIndex = Math.max(0, next);
+        if ("playing".equals(state)) speakCurrent();
+        else publishCurrentVerse();
+    }
+
+    private void publishCurrentVerse() {
+        if (currentIndex < 0 || currentIndex >= queue.size()) return;
+        JSObject payload = new JSObject();
+        payload.put("type", "verseStart");
+        payload.put("item", queue.get(currentIndex));
+        payload.put("index", currentIndex);
+        payload.put("total", queue.size());
+        notifyListeners("playbackEvent", payload);
+    }
+
+    private void setState(String value) {
+        state = value;
+        JSObject payload = new JSObject();
+        payload.put("type", "state");
+        payload.put("state", value);
+        notifyListeners("playbackEvent", payload);
+    }
+
+    private void emit(String type, String message) {
+        JSObject payload = new JSObject();
+        payload.put("type", type);
+        if (message != null) payload.put("message", message);
+        notifyListeners("playbackEvent", payload);
+    }
+
+    private void startForegroundPlayback() {
+        Intent intent = new Intent(getContext(), BibleAudioPlaybackService.class)
+            .setAction(BibleAudioPlaybackService.ACTION_START);
+        ContextCompat.startForegroundService(getContext(), intent);
+    }
+
+    private void updateForegroundNotification(String title) {
+        Intent intent = new Intent(getContext(), BibleAudioPlaybackService.class)
+            .setAction(BibleAudioPlaybackService.ACTION_UPDATE)
+            .putExtra("title", title)
+            .putExtra("state", state);
+        getContext().startService(intent);
+    }
+
+    private void stopForegroundPlayback() {
+        Intent intent = new Intent(getContext(), BibleAudioPlaybackService.class)
+            .setAction(BibleAudioPlaybackService.ACTION_FINISH);
+        getContext().startService(intent);
+    }
+}
