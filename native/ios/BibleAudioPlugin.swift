@@ -151,6 +151,7 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.stopSpeech(clearQueue: false)
+            self.clearSleepTimer()
             self.setState("idle")
             call.resolve()
         }
