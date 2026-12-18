@@ -59,7 +59,8 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
             }
             return;
         }
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+            || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             resumeAfterFocusGain = "playing".equals(state);
             pauseForAudioInterruption();
         } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
@@ -165,6 +166,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
     }
 
     private void getVoicesWhenReady(PluginCall call, int attempt) {
+        if (ttsInitializationFailed) {
+            call.reject("The device text-to-speech engine failed to initialize.");
+            return;
+        }
         if (!ttsReady || tts == null) {
             if (attempt >= 20) {
                 call.reject("The device speech engine did not become ready. Please try again.");
@@ -236,6 +241,10 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
 
     @PluginMethod
     public void playQueue(PluginCall call) {
+        if (ttsInitializationFailed) {
+            call.reject("The device text-to-speech engine failed to initialize.");
+            return;
+        }
         JSArray items = call.getArray("items");
         if (items == null || items.length() == 0) {
             call.reject("Audio queue is empty.");
