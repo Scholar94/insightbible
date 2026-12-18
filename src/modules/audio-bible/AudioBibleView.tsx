@@ -64,11 +64,24 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   }, []);
 
   useEffect(() => {
-    const loadVoices = () => setVoices(audioEngine.getVoices());
+    let active = true;
+    const loadVoices = () => {
+      void audioEngine.getVoicesAsync().then((available) => {
+        if (active) setVoices(available);
+      }).catch(() => {
+        if (active) setVoices([]);
+      });
+    };
     loadVoices();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+    return () => {
+      active = false;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
