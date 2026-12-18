@@ -13,7 +13,7 @@ This is a native-app capability. The GitHub Pages/PWA build remains the browser 
 
 Do not silently replace the verse engine with the chapter recording: that would remove translation selection, verse-range precision, highlights, repeat modes, and per-verse navigation.
 
-## Target architecture
+## Implementation progress (18 December 2026)\n\n- Added a typed optional native playback bridge contract at `src/services/nativeAudioBridge.ts`.\n- Updated `src/services/audioEngine.ts` to route queue playback and transport actions to a registered native `BibleAudio` plugin when the app is running in a native Capacitor host; the browser Web Speech fallback remains in place.\n- Added an initial iOS `AVSpeechSynthesizer` plugin source at `native/ios/BibleAudioPlugin.swift` and iOS integration/release notes at `native/ios/README.md`.\n- The repository does not yet contain a generated Capacitor runtime/project, plugin registration, Android native plugin, or Xcode project. Therefore this work is a native implementation in progress, not a releasable background-audio app. The current Pages/PWA app continues using browser speech.\n\n## Target architecture
 
 Keep the current React UI and introduce a native playback adapter behind the existing `audioEngine` interface.
 
@@ -58,7 +58,7 @@ Test each item on a physical iPhone and Android device, not only a desktop brows
 
 ## Build and release requirements
 
-- Capacitor and the native iOS/Android projects must be added to the repository and wired to the existing Vite build.
+- Capacitor runtime dependencies, generated iOS/Android projects, plugin registration, Android implementation, and native build workflows must still be added and wired to the existing Vite build.
 - GitHub Pages continues to host only the web/PWA build. It cannot deliver native background execution by itself.
 - iOS compilation and physical-device verification require macOS and Xcode. Windows can be used for React/TypeScript work and Android development, but it cannot compile an iOS app.
 - Local Xcode testing does not require a paid Apple Developer Program membership. App Store distribution does.
