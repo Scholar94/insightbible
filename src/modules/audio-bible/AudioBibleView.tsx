@@ -487,6 +487,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
                   onClick={() => {
                     const rm = m.id as AudioRepeatMode;
                     setRepeatMode(rm);
+                    if (rm === 'continuous') setScope('chapter');
                     audioEngine.configure({ repeatMode: rm });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 font-medium cursor-pointer"
