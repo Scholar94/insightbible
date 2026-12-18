@@ -237,9 +237,9 @@ public class BibleAudioPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerD
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, scaledRate))
         if !voiceIdentifier.isEmpty, let voice = AVSpeechSynthesisVoice(identifier: voiceIdentifier) {
             utterance.voice = voice
-        } else {
-            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
         }
+        // Leave utterance.voice unset when the selected voice is unavailable or
+        // System Default is chosen; AVSpeechSynthesizer then uses the OS default.
         synthesizer.speak(utterance)
         setState("playing")
     }
