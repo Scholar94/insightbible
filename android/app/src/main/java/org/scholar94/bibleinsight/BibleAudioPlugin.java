@@ -132,7 +132,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
                 }
             }
         } catch (JSONException error) {
-            call.reject("Audio queue contains invalid verse data.", error);
+            call.reject("Audio queue contains invalid verse data.");
             return;
         }
         if (queue.isEmpty()) {
