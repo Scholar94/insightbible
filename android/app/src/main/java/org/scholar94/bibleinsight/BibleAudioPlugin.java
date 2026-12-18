@@ -71,6 +71,7 @@ public class BibleAudioPlugin extends Plugin implements TextToSpeech.OnInitListe
             tts.shutdown();
         }
         handler.removeCallbacksAndMessages(null);
+        stopForegroundPlayback();
         super.handleOnDestroy();
     }
 
