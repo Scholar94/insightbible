@@ -39,7 +39,7 @@ The plugin methods expected by the web adapter are:
 ## Remaining release checks
 
 - Verify selected iOS voice identifiers and fallback behavior on a physical iPhone.
-- Complete and verify `continuous` chapter-to-chapter playback.
+- Verify continuous playback through all remaining chapters of the selected book while locked; the React layer now prepares the complete multi-chapter queue before native playback starts.
 - Verify repeat modes and sleep timer behavior while locked.
 - Verify incoming-call/Siri interruption recovery and headphone unplug pause behavior.
 - Test play, pause, resume, next, and previous from the iPhone lock screen and headset.
