@@ -36,6 +36,7 @@ export function getPublicDomainWebAudioUrl(bookId: string, chapter: number): str
 
 class BackgroundChapterAudioPlayer {
   private audio: HTMLAudioElement | null = null;
+  private playbackRate = 1;
   private snapshot: BackgroundAudioSnapshot = {
     state: 'idle', bookId: null, chapter: null, error: null, currentTime: 0, duration: 0,
   };
@@ -46,6 +47,7 @@ class BackgroundChapterAudioPlayer {
     if (!this.audio) {
       this.audio = new Audio();
       this.audio.preload = 'metadata';
+      this.audio.playbackRate = this.playbackRate;
       this.audio.addEventListener('play', () => this.update({ state: 'playing', error: null }));
       this.audio.addEventListener('pause', () => {
         if (this.audio && !this.audio.ended && this.snapshot.state !== 'idle') this.update({ state: 'paused' });
@@ -88,6 +90,7 @@ class BackgroundChapterAudioPlayer {
     this.update({ state: 'loading', bookId, chapter, error: null, currentTime: 0, duration: 0 });
     audio.pause();
     audio.src = url;
+    audio.playbackRate = this.playbackRate;
     audio.load();
     this.setMediaMetadata(bookId, chapter);
     try {
@@ -136,6 +139,8 @@ class BackgroundChapterAudioPlayer {
   }
 
   setRate(rate: number) {
+    if (!Number.isFinite(rate) || rate <= 0) return;
+    this.playbackRate = rate;
     if (this.audio) this.audio.playbackRate = rate;
   }
 
