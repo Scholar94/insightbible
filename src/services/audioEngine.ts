@@ -1,4 +1,5 @@
 import type { AudioRepeatMode } from '../types';
+import { nativeAudioBridge, type NativeBibleAudioEvent } from './nativeAudioBridge';
 
 export interface AudioQueueItem {
   bookId: string;
@@ -28,9 +29,38 @@ class BibleAudioEngine {
   private sleepEndsAt: number | null = null;
   private sessionToken = 0;
   private mediaSessionConfigured = false;
+  private usingNativeEngine = false;
 
   public isSupported(): boolean {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window;
+    return nativeAudioBridge.isAvailable() || (typeof window !== 'undefined' && 'speechSynthesis' in window);
+  }
+
+  private handleNativeEvent(event: NativeBibleAudioEvent) {
+    if (event.type === 'verseStart' && event.item) {
+      this.currentIndex = event.index ?? this.currentIndex;
+      this.callbacks.onVerseStart?.(event.item, event.index ?? this.currentIndex, event.total ?? this.queue.length);
+      this.updateMediaSessionMetadata(event.item);
+      return;
+    }
+    if (event.type === 'state' && event.state) {
+      this.state = event.state;
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.(event.state);
+      return;
+    }
+    if (event.type === 'queueFinished') {
+      this.state = 'idle';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('idle');
+      this.callbacks.onQueueFinished?.();
+      return;
+    }
+    if (event.type === 'error') {
+      this.state = 'idle';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('idle');
+      this.callbacks.onError?.(event.message || 'Native Audio Bible playback failed.');
+    }
   }
 
   public getVoices(): SpeechSynthesisVoice[] {
@@ -41,6 +71,7 @@ class BibleAudioEngine {
   public setCallbacks(cb: AudioEngineCallbacks) {
     this.callbacks = cb;
     this.configureMediaSession();
+    void nativeAudioBridge.subscribe((event) => this.handleNativeEvent(event));
   }
 
   /**
@@ -113,6 +144,14 @@ class BibleAudioEngine {
     if (opts.rate !== undefined) this.rate = opts.rate;
     if (opts.voiceUri !== undefined) this.voiceUri = opts.voiceUri;
     if (opts.pauseMs !== undefined) this.pauseMs = opts.pauseMs;
+    if (nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.configure({
+        repeatMode: this.repeatMode,
+        rate: this.rate,
+        voiceUri: this.voiceUri,
+        pauseMs: this.pauseMs,
+      });
+    }
   }
 
   public getState() {
@@ -127,6 +166,9 @@ class BibleAudioEngine {
   }
 
   public setSleepTimer(minutes: number | null) {
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.setSleepTimer(minutes);
+    }
     if (this.sleepTimerId !== null) {
       window.clearTimeout(this.sleepTimerId);
       this.sleepTimerId = null;
@@ -143,11 +185,29 @@ class BibleAudioEngine {
   }
 
   public playQueue(items: AudioQueueItem[], startIndex = 0, repeatMode?: AudioRepeatMode) {
+    if (items.length === 0) return;
+    if (nativeAudioBridge.isAvailable()) {
+      this.usingNativeEngine = true;
+      if (repeatMode !== undefined) this.repeatMode = repeatMode;
+      this.queue = items;
+      this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
+      this.state = 'playing';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('playing');
+      void nativeAudioBridge.configure({ repeatMode: this.repeatMode, rate: this.rate, voiceUri: this.voiceUri, pauseMs: this.pauseMs });
+      void nativeAudioBridge.playQueue(items, this.currentIndex, this.repeatMode).catch((error) => {
+        this.state = 'idle';
+        this.syncMediaSessionState();
+        this.callbacks.onStateChange?.('idle');
+        this.callbacks.onError?.(error instanceof Error ? error.message : 'Native Audio Bible could not start.');
+      });
+      return;
+    }
+    this.usingNativeEngine = false;
     if (!this.isSupported()) {
       this.callbacks.onError?.('Browser text-to-speech (Web Speech API) is not supported on this device.');
       return;
     }
-    if (items.length === 0) return;
     if (repeatMode !== undefined) this.repeatMode = repeatMode;
     this.cancelNativeSpeech();
     this.queue = items;
@@ -159,6 +219,14 @@ class BibleAudioEngine {
   }
 
   public pause() {
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      if (this.state !== 'playing') return;
+      void nativeAudioBridge.pause();
+      this.state = 'paused';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('paused');
+      return;
+    }
     if (!this.isSupported() || this.state !== 'playing') return;
     this.clearTimers();
     window.speechSynthesis.pause();
@@ -168,6 +236,14 @@ class BibleAudioEngine {
   }
 
   public resume() {
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      if (this.state !== 'paused') return;
+      void nativeAudioBridge.resume();
+      this.state = 'playing';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('playing');
+      return;
+    }
     if (!this.isSupported() || this.state !== 'paused') return;
     this.state = 'playing';
     this.syncMediaSessionState();
@@ -181,6 +257,13 @@ class BibleAudioEngine {
 
   public stop() {
     this.sessionToken++;
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.stop();
+      this.state = 'idle';
+      this.syncMediaSessionState();
+      this.callbacks.onStateChange?.('idle');
+      return;
+    }
     this.clearTimers();
     this.cancelNativeSpeech();
     this.state = 'idle';
@@ -190,6 +273,10 @@ class BibleAudioEngine {
 
   public nextVerse() {
     if (this.queue.length === 0) return;
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.nextVerse();
+      return;
+    }
     if (this.currentIndex < this.queue.length - 1) {
       this.currentIndex++;
     } else if (this.repeatMode === 'repeat_chapter' || this.repeatMode === 'repeat_selection' || this.repeatMode === 'repeat_highlights') {
@@ -210,6 +297,10 @@ class BibleAudioEngine {
 
   public prevVerse() {
     if (this.queue.length === 0) return;
+    if (this.usingNativeEngine && nativeAudioBridge.isAvailable()) {
+      void nativeAudioBridge.previousVerse();
+      return;
+    }
     if (this.currentIndex > 0) {
       this.currentIndex--;
     } else {
