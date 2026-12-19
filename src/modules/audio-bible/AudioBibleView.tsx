@@ -55,12 +55,46 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const [dramatisedMode, setDramatisedMode] = useState(false);
   const [speakerAssignments, setSpeakerAssignments] = useState<Record<string, string>>({});
   const [speakerVoices, setSpeakerVoices] = useState<Record<string, string>>({});
+  const [versionVoices, setVersionVoices] = useState<Record<string, string>>({});
   const speakerRoles = [
     { id: 'NARRATOR', label: 'Narrator' },
+    { id: 'GOD', label: 'God / The Father' },
     { id: 'JESUS', label: 'Jesus' },
+    { id: 'HOLY_SPIRIT', label: 'Holy Spirit' },
+    { id: 'ANGEL', label: 'Angel' },
+    { id: 'GABRIEL', label: 'Gabriel' },
+    { id: 'MICHAEL', label: 'Michael' },
+    { id: 'SATAN', label: 'Satan / Adversary' },
+    { id: 'SERPENT', label: 'Serpent' },
+    { id: 'ADAM', label: 'Adam' },
+    { id: 'EVE', label: 'Eve' },
+    { id: 'ABRAHAM', label: 'Abraham' },
+    { id: 'SARAH', label: 'Sarah' },
+    { id: 'MOSES', label: 'Moses' },
+    { id: 'AARON', label: 'Aaron' },
+    { id: 'DAVID', label: 'David' },
+    { id: 'SOLOMON', label: 'Solomon' },
+    { id: 'ISAIAH', label: 'Isaiah' },
+    { id: 'JEREMIAH', label: 'Jeremiah' },
+    { id: 'JOHN_BAPTIST', label: 'John the Baptist' },
+    { id: 'MARY', label: 'Mary' },
+    { id: 'JOSEPH', label: 'Joseph' },
+    { id: 'PETER', label: 'Peter' },
+    { id: 'JOHN_APOSTLE', label: 'John the Apostle' },
+    { id: 'PAUL', label: 'Paul' },
+    { id: 'JUDAS', label: 'Judas' },
+    { id: 'PILATE', label: 'Pontius Pilate' },
+    { id: 'PHARAOH', label: 'Pharaoh' },
+    { id: 'KING', label: 'King / Ruler' },
+    { id: 'PRIEST', label: 'Priest' },
+    { id: 'PROPHET', label: 'Prophet' },
     { id: 'DISCIPLE', label: 'Disciple' },
+    { id: 'WOMAN', label: 'Woman' },
+    { id: 'MAN', label: 'Man' },
+    { id: 'CHILD', label: 'Child' },
     { id: 'CROWD', label: 'Crowd / Group' },
-    { id: 'ANGEL', label: 'Angel / Messenger' },
+    { id: 'SOLDIER', label: 'Soldier' },
+    { id: 'SERVANT', label: 'Servant' },
     { id: 'OTHER', label: 'Other speaker' },
   ];
   const [sleepMins, setSleepMins] = useState<number>(0);
@@ -78,8 +112,10 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
     try {
       const savedAssignments = localStorage.getItem('bibleInsight.audioSpeakerAssignments');
       const savedVoices = localStorage.getItem('bibleInsight.audioSpeakerVoices');
+      const savedVersionVoices = localStorage.getItem('bibleInsight.audioVersionVoices');
       if (savedAssignments) setSpeakerAssignments(JSON.parse(savedAssignments));
       if (savedVoices) setSpeakerVoices(JSON.parse(savedVoices));
+      if (savedVersionVoices) setVersionVoices(JSON.parse(savedVersionVoices));
     } catch { /* Ignore invalid local audio preferences. */ }
   }, []);
 
@@ -87,8 +123,9 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
     try {
       localStorage.setItem('bibleInsight.audioSpeakerAssignments', JSON.stringify(speakerAssignments));
       localStorage.setItem('bibleInsight.audioSpeakerVoices', JSON.stringify(speakerVoices));
+      localStorage.setItem('bibleInsight.audioVersionVoices', JSON.stringify(versionVoices));
     } catch { /* Storage may be unavailable in private browsing. */ }
-  }, [speakerAssignments, speakerVoices]);
+  }, [speakerAssignments, speakerVoices, versionVoices]);
 
   useEffect(() => {
     const loadVoices = () => setVoices(audioEngine.getVoices());
@@ -119,17 +156,34 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       .catch(() => {});
   }, [bookId, chapter, audioVersionId]);
 
+  const automaticVoiceForVersion = (versionId: string) => {
+    if (!voices.length) return '';
+    const language = versionId === 'VUL' ? 'la' : 'en';
+    const preferred = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language));
+    const candidates = preferred.length ? preferred : voices;
+    return (candidates.find((voice) => !voice.name.toLowerCase().includes('compact')) || candidates[0]).voiceURI;
+  };
+
+  const activeVersionVoice = versionVoices[audioVersionId] || (audioVersionId === prefs.primaryVersion ? prefs.audioVoiceUri : '') || automaticVoiceForVersion(audioVersionId);
+  const autoSpeakerVoiceMap = Object.fromEntries(speakerRoles.map((role, index) => {
+    const language = audioVersionId === 'VUL' ? 'la' : 'en';
+    const matching = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language));
+    const pool = matching.length ? matching : voices;
+    return [role.id, speakerVoices[role.id] || (pool.length ? pool[index % pool.length].voiceURI : activeVersionVoice)];
+  }));
+
   const withSpeaker = (items: AudioQueueItem[]) => items.map((item) => ({
     ...item,
     ...(dramatisedMode ? { speaker: speakerAssignments[`${item.bookId}.${item.chapter}.${item.verse}`] || 'NARRATOR' } : {}),
+    voiceUri: activeVersionVoice,
   }));
 
   const handleStartListening = async () => {
     audioEngine.configure({
       rate: prefs.audioRate,
-      voiceUri: prefs.audioVoiceUri,
+      voiceUri: activeVersionVoice,
       pauseMs: prefs.audioPauseMs,
-      speakerVoices,
+      speakerVoices: autoSpeakerVoiceMap,
     });
 
     if (scope === 'single') {
@@ -516,7 +570,15 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block mb-1" style={{ color: 'var(--text-muted)' }}>Device Voice</label>
+              <label className="block mb-1" style={{ color: 'var(--text-muted)' }}>Voice for {audioVersionId}</label>
+              <select value={versionVoices[audioVersionId] || ''} onChange={(e) => setVersionVoices((prev) => ({ ...prev, [audioVersionId]: e.target.value }))} className="w-full rounded-lg border px-2.5 py-1.5" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
+                <option value="">Automatic — match translation language</option>
+                {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+              </select>
+              <p className="mt-1" style={{ color: 'var(--text-muted)' }}>Your choice is saved separately for each Bible translation.</p>
+            </div>
+            <div>
+              <label className="block mb-1" style={{ color: 'var(--text-muted)' }}>Legacy main device voice</label>
               <select
                 value={prefs.audioVoiceUri}
                 onChange={(e) => {
@@ -560,7 +622,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
               Enable dramatized multi-speaker reading
             </label>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Assign a speaker to each verse in this chapter. Unassigned verses use the narrator. Speaker assignments are saved on this device.
+              Choose from a large cast of Bible characters and assign speakers to each verse. Voices are automatically distributed from installed voices unless you choose a custom voice. Unassigned verses use the narrator.
             </p>
             {dramatisedMode && (
               <>
