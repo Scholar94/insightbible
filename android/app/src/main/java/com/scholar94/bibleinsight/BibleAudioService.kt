@@ -50,7 +50,7 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
     handler.removeCallbacksAndMessages(null)
     startForeground(ID,notification())
     queue=JSONArray(i.getStringExtra("queue")?: "[]"); index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
-    repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(.5f,2f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0)
+    repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(0.5f,2.0f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0)
     paused=false; pending=true; tts?.stop(); if(ready)speak() else persist("playing")
    }
    PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
