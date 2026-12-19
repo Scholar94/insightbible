@@ -52,6 +52,17 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const [scope, setScope] = useState<'single' | 'range' | 'chapter' | 'highlights'>('range');
   const [repeatMode, setRepeatMode] = useState<AudioRepeatMode>('repeat_selection');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [dramatisedMode, setDramatisedMode] = useState(false);
+  const [speakerAssignments, setSpeakerAssignments] = useState<Record<string, string>>({});
+  const [speakerVoices, setSpeakerVoices] = useState<Record<string, string>>({});
+  const speakerRoles = [
+    { id: 'NARRATOR', label: 'Narrator' },
+    { id: 'JESUS', label: 'Jesus' },
+    { id: 'DISCIPLE', label: 'Disciple' },
+    { id: 'CROWD', label: 'Crowd / Group' },
+    { id: 'ANGEL', label: 'Angel / Messenger' },
+    { id: 'OTHER', label: 'Other speaker' },
+  ];
   const [sleepMins, setSleepMins] = useState<number>(0);
   const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
   const [highlightCount, setHighlightCount] = useState(0);
@@ -62,6 +73,22 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   useEffect(() => {
     fetchTranslationRegistry().then(setCatalog).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    try {
+      const savedAssignments = localStorage.getItem('bibleInsight.audioSpeakerAssignments');
+      const savedVoices = localStorage.getItem('bibleInsight.audioSpeakerVoices');
+      if (savedAssignments) setSpeakerAssignments(JSON.parse(savedAssignments));
+      if (savedVoices) setSpeakerVoices(JSON.parse(savedVoices));
+    } catch { /* Ignore invalid local audio preferences. */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bibleInsight.audioSpeakerAssignments', JSON.stringify(speakerAssignments));
+      localStorage.setItem('bibleInsight.audioSpeakerVoices', JSON.stringify(speakerVoices));
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  }, [speakerAssignments, speakerVoices]);
 
   useEffect(() => {
     const loadVoices = () => setVoices(audioEngine.getVoices());
@@ -92,17 +119,23 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       .catch(() => {});
   }, [bookId, chapter, audioVersionId]);
 
+  const withSpeaker = (items: AudioQueueItem[]) => items.map((item) => ({
+    ...item,
+    ...(dramatisedMode ? { speaker: speakerAssignments[`${item.bookId}.${item.chapter}.${item.verse}`] || 'NARRATOR' } : {}),
+  }));
+
   const handleStartListening = async () => {
     audioEngine.configure({
       rate: prefs.audioRate,
       voiceUri: prefs.audioVoiceUri,
       pauseMs: prefs.audioPauseMs,
+      speakerVoices,
     });
 
     if (scope === 'single') {
       const target = chapterVerses.find((v) => v.verse === verseStart);
       if (!target) return;
-      onPlayQueue([{ bookId, chapter, verse: target.verse, text: target.text }], repeatMode === 'none' ? 'repeat_one' : repeatMode);
+      onPlayQueue(withSpeaker([{ bookId, chapter, verse: target.verse, text: target.text }]), repeatMode === 'none' ? 'repeat_one' : repeatMode);
       return;
     }
 
@@ -112,13 +145,13 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       const items = chapterVerses
         .filter((v) => v.verse >= lo && v.verse <= hi)
         .map((v) => ({ bookId, chapter, verse: v.verse, text: v.text }));
-      onPlayQueue(items, repeatMode);
+      onPlayQueue(withSpeaker(items), repeatMode);
       return;
     }
 
     if (scope === 'chapter') {
       const items = chapterVerses.map((v) => ({ bookId, chapter, verse: v.verse, text: v.text }));
-      onPlayQueue(items, repeatMode === 'repeat_one' ? 'repeat_chapter' : repeatMode);
+      onPlayQueue(withSpeaker(items), repeatMode === 'repeat_one' ? 'repeat_chapter' : repeatMode);
       return;
     }
 
@@ -131,7 +164,7 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
         if (text) items.push({ bookId: h.bookId, chapter: h.chapter, verse: h.verse, text });
       }
       if (items.length > 0) {
-        onPlayQueue(items, 'repeat_highlights');
+        onPlayQueue(withSpeaker(items), 'repeat_highlights');
       }
     }
   };
@@ -519,6 +552,45 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
                 <option value={60}>60 minutes</option>
               </select>
             </div>
+          </div>
+
+          <div className="rounded-lg border p-3 space-y-3" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}>
+            <label className="flex items-center gap-2 font-semibold text-xs">
+              <input type="checkbox" checked={dramatisedMode} onChange={(e) => setDramatisedMode(e.target.checked)} />
+              Enable dramatized multi-speaker reading
+            </label>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Assign a speaker to each verse in this chapter. Unassigned verses use the narrator. Speaker assignments are saved on this device.
+            </p>
+            {dramatisedMode && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {speakerRoles.map((role) => (
+                    <label key={role.id} className="text-xs space-y-1">
+                      <span className="block" style={{ color: 'var(--text-muted)' }}>{role.label} voice</span>
+                      <select value={speakerVoices[role.id] || ''} onChange={(e) => setSpeakerVoices((prev) => ({ ...prev, [role.id]: e.target.value }))} className="w-full rounded-lg border px-2 py-1.5" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
+                        <option value="">Use main device voice</option>
+                        {voices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {chapterVerses.map((verse) => {
+                    const key = `${bookId}.${chapter}.${verse.verse}`;
+                    return (
+                      <div key={key} className="flex items-start gap-2 text-xs">
+                        <span className="w-8 shrink-0 pt-2 font-semibold" style={{ color: 'var(--text-muted)' }}>{verse.verse}</span>
+                        <p className="flex-1 py-1.5 leading-relaxed">{verse.text}</p>
+                        <select aria-label={`Speaker for verse ${verse.verse}`} value={speakerAssignments[key] || 'NARRATOR'} onChange={(e) => setSpeakerAssignments((prev) => ({ ...prev, [key]: e.target.value }))} className="w-28 shrink-0 rounded-lg border px-1.5 py-1.5" style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-canvas)' }}>
+                          {speakerRoles.map((role) => <option key={role.id} value={role.id}>{role.label}</option>)}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         </section>
       </div>

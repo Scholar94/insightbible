@@ -12,6 +12,8 @@ export interface AudioQueueItem {
   chapter: number;
   verse: number;
   text: string;
+  speaker?: string;
+  voiceUri?: string;
 }
 
 export interface AudioEngineCallbacks {
@@ -27,6 +29,7 @@ class BibleAudioEngine {
   private repeatMode: AudioRepeatMode = 'none';
   private rate = 1.0;
   private voiceUri = '';
+  private speakerVoices: Record<string, string> = {};
   private pauseMs = 1000;
   private state: 'idle' | 'playing' | 'paused' = 'idle';
   private callbacks: AudioEngineCallbacks = {};
@@ -144,11 +147,13 @@ class BibleAudioEngine {
     rate?: number;
     voiceUri?: string;
     pauseMs?: number;
+    speakerVoices?: Record<string, string>;
   }) {
     if (opts.repeatMode !== undefined) this.repeatMode = opts.repeatMode;
     if (opts.rate !== undefined) this.rate = opts.rate;
     if (opts.voiceUri !== undefined) this.voiceUri = opts.voiceUri;
     if (opts.pauseMs !== undefined) this.pauseMs = opts.pauseMs;
+    if (opts.speakerVoices !== undefined) this.speakerVoices = opts.speakerVoices;
   }
 
   public getState() {
@@ -187,13 +192,13 @@ class BibleAudioEngine {
     if (repeatMode !== undefined) this.repeatMode = repeatMode;
     const native = this.nativeBridge();
     if (native) {
-      this.stopNativePolling(); this.queue = items;
+      this.stopNativePolling(); this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri }));
       this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1)); this.lastNativeIndex = -1;
       this.state = 'playing'; native.playQueue(JSON.stringify(items), this.currentIndex, this.repeatMode, this.rate, this.pauseMs, this.voiceUri);
       this.callbacks.onStateChange?.('playing'); this.startNativePolling(); return;
     }
     this.cancelNativeSpeech();
-    this.queue = items;
+    this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri }));
     this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
     this.state = 'playing';
     this.syncMediaSessionState();
@@ -302,9 +307,10 @@ class BibleAudioEngine {
 
     const utterance = new SpeechSynthesisUtterance(item.text);
     utterance.rate = this.rate;
-    if (this.voiceUri) {
+    const selectedVoiceUri = item.voiceUri || this.voiceUri;
+    if (selectedVoiceUri) {
       const voices = this.getVoices();
-      const matched = voices.find((v) => v.voiceURI === this.voiceUri);
+      const matched = voices.find((v) => v.voiceURI === selectedVoiceUri);
       if (matched) utterance.voice = matched;
     }
 
