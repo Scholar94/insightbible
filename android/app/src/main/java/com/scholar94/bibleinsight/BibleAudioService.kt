@@ -69,8 +69,8 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
   if(text.isBlank())return
   tts?.setSpeechRate(rate)
   // Match the selected WebView voice to an installed Android TTS voice when possible.
-  if(voiceUri.isNotBlank()) {
-   val itemVoiceUri=item.optString("voiceUri").ifBlank { voiceUri }
+  val itemVoiceUri=item.optString("voiceUri").ifBlank { voiceUri }
+  if(itemVoiceUri.isNotBlank()) {
    val selected=tts?.voices?.firstOrNull { it.name==itemVoiceUri || it.locale.toLanguageTag()==itemVoiceUri || (it.name+" ("+it.locale.toLanguageTag()+")")==itemVoiceUri }
    if(selected!=null) tts?.voice=selected
   }
