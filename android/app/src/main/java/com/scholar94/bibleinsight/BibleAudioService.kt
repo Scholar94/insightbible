@@ -47,16 +47,17 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
  override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
   when(i?.action){
    PLAY -> {
+    handler.removeCallbacksAndMessages(null)
     startForeground(ID,notification())
     queue=JSONArray(i.getStringExtra("queue")?: "[]"); index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
     repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(.5f,2f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0)
     paused=false; pending=true; tts?.stop(); if(ready)speak() else persist("playing")
    }
-   PAUSE -> {paused=true;tts?.stop();persist("paused");refresh()}
+   PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
    RESUME -> {if(queue.length()>0){paused=false;startForeground(ID,notification());speak()}}
-   STOP -> {paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
-   NEXT -> {if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);speak()}}
-   PREV -> {if(queue.length()>0){index=(index-1).coerceAtLeast(0);speak()}}
+   STOP -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
+   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);speak()}}
+   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);speak()}}
   }
   return START_NOT_STICKY
  }
@@ -78,8 +79,11 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
   val open=PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val pause=PendingIntent.getService(this,2,Intent(this,BibleAudioService::class.java).setAction(PAUSE),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val stop=PendingIntent.getService(this,3,Intent(this,BibleAudioService::class.java).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val previous=PendingIntent.getService(this,4,Intent(this,BibleAudioService::class.java).setAction(PREV),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val next=PendingIntent.getService(this,5,Intent(this,BibleAudioService::class.java).setAction(NEXT),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   return NotificationCompat.Builder(this,"bible_audio").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("BIBLE INSIGHT").setContentText(label).setContentIntent(open).setOngoing(true)
-   .addAction(android.R.drawable.ic_media_pause,"Pause",pause).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build()
+   .addAction(android.R.drawable.ic_media_previous,"Previous",previous).addAction(android.R.drawable.ic_media_pause,"Pause",pause)
+   .addAction(android.R.drawable.ic_media_next,"Next",next).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build()
  }
  private fun refresh(){(getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(ID,notification())}
  override fun onDestroy(){handler.removeCallbacksAndMessages(null);tts?.stop();tts?.shutdown();super.onDestroy()}
