@@ -172,7 +172,7 @@ class BackgroundChapterAudioPlayer {
         if (this.audio) this.audio.currentTime = Math.min(this.audio.duration || Infinity, this.audio.currentTime + (details.seekOffset || 10));
       });
       setHandler('seekto', (details) => {
-        if (this.audio && Number.isFinite(details.seekTime)) this.audio.currentTime = Math.max(0, details.seekTime);
+        if (this.audio && typeof details.seekTime === 'number' && Number.isFinite(details.seekTime)) this.audio.currentTime = Math.max(0, details.seekTime);
       });
       navigator.mediaSession.playbackState = 'playing';
     } catch { /* Some browsers expose only part of Media Session. */ }
