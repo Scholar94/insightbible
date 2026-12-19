@@ -28,6 +28,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { BackgroundAudioMiniPlayer } from './components/BackgroundAudioMiniPlayer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { formatRef, parseRefString } from './data/canonicalBooks';
@@ -739,6 +740,7 @@ export default function App() {
         </div>
       )}
 
+      <BackgroundAudioMiniPlayer hidden={activeSection === 'audio'} />
       <OfflineIndicator />
     </div>
   );

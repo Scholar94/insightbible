@@ -46,7 +46,8 @@ class BackgroundChapterAudioPlayer {
     if (typeof Audio === 'undefined') return null;
     if (!this.audio) {
       this.audio = new Audio();
-      this.audio.preload = 'metadata';
+      this.audio.preload = 'auto';
+      this.audio.setAttribute('playsinline', '');
       this.audio.playbackRate = this.playbackRate;
       this.audio.addEventListener('play', () => this.update({ state: 'playing', error: null }));
       this.audio.addEventListener('pause', () => {
@@ -68,6 +69,7 @@ class BackgroundChapterAudioPlayer {
     this.snapshot = { ...this.snapshot, ...patch };
     for (const listener of this.listeners) listener(this.getSnapshot());
     this.syncMediaSession();
+    this.syncMediaPosition();
   }
 
   getSnapshot(): BackgroundAudioSnapshot {
@@ -169,6 +171,9 @@ class BackgroundChapterAudioPlayer {
       setHandler('seekforward', (details) => {
         if (this.audio) this.audio.currentTime = Math.min(this.audio.duration || Infinity, this.audio.currentTime + (details.seekOffset || 10));
       });
+      setHandler('seekto', (details) => {
+        if (this.audio && typeof details.seekTime === 'number' && Number.isFinite(details.seekTime)) this.audio.currentTime = Math.max(0, details.seekTime);
+      });
       navigator.mediaSession.playbackState = 'playing';
     } catch { /* Some browsers expose only part of Media Session. */ }
   }
@@ -180,6 +185,14 @@ class BackgroundChapterAudioPlayer {
         this.snapshot.state === 'playing' ? 'playing' :
         this.snapshot.state === 'paused' || this.snapshot.state === 'loading' ? 'paused' : 'none';
     } catch { /* Media Session is optional. */ }
+  }
+  private syncMediaPosition() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !this.audio) return;
+    const { duration, currentTime, playbackRate } = this.audio;
+    if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime)) return;
+    try {
+      navigator.mediaSession.setPositionState?.({ duration, playbackRate, position: Math.min(currentTime, duration) });
+    } catch { /* Position state is optional and unsupported in some browsers. */ }
   }
 }
 
