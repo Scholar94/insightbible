@@ -52,7 +52,7 @@ class BibleAudioEngine {
       if (snap.state === 'playing' || snap.state === 'paused' || snap.state === 'idle') {
         const changed = this.state !== snap.state; this.state = snap.state; this.syncMediaSessionState();
         if (changed) this.callbacks.onStateChange?.(snap.state);
-        if (snap.state === 'idle' && snap.total > 0) this.callbacks.onQueueFinished?.();
+        if (changed && snap.state === 'idle' && snap.total > 0) this.callbacks.onQueueFinished?.();
       }
     } catch { /* Native bridge can be unavailable during WebView startup. */ }
   }
@@ -179,7 +179,7 @@ class BibleAudioEngine {
   }
 
   public playQueue(items: AudioQueueItem[], startIndex = 0, repeatMode?: AudioRepeatMode) {
-    if (!this.isSupported()) {
+    if (!this.isSupported() && !this.nativeBridge()) {
       this.callbacks.onError?.('Browser text-to-speech (Web Speech API) is not supported on this device.');
       return;
     }
