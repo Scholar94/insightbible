@@ -1,10 +1,10 @@
 # Native Android app (BIBLE INSIGHT)
 
-This folder contains an Android WebView shell for the existing BIBLE INSIGHT website and a native Android TextToSpeech foreground service.
+This folder contains a native Android app that packages the built BIBLE INSIGHT web application inside the APK and a native Android TextToSpeech foreground service.
 
 ## What it does
 
-- Opens the existing hosted BIBLE INSIGHT web app; the website remains independently available.
+- Opens the locally bundled BIBLE INSIGHT web app; the website remains independently available.
 - Exposes a small JavaScript bridge to the web audio engine.
 - Uses Android's native TextToSpeech engine for verse queues when running inside this Android app.
 - Runs speech in a media-playback foreground service with a persistent notification.
