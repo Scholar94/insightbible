@@ -1,0 +1,91 @@
+package com.scholar94.bibleinsight
+
+import android.app.*
+import android.content.Intent
+import android.os.*
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import androidx.core.app.NotificationCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+
+class BibleAudioService:Service(),TextToSpeech.OnInitListener {
+ companion object {
+  const val PLAY="audio.PLAY"; const val PAUSE="audio.PAUSE"; const val RESUME="audio.RESUME"
+  const val STOP="audio.STOP"; const val NEXT="audio.NEXT"; const val PREV="audio.PREV"
+  const val ID=4107
+ }
+ private var tts:TextToSpeech?=null
+ private var ready=false
+ private var pending=false
+ private var paused=false
+ private var queue=JSONArray()
+ private var index=0
+ private var repeat="none"
+ private var rate=1f
+ private var pauseMs=800
+ private val handler=Handler(Looper.getMainLooper())
+ override fun onCreate() {
+  super.onCreate()
+  tts=TextToSpeech(this,this)
+  tts?.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+   override fun onStart(id:String?){}
+   override fun onError(id:String?){ persist("error"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+   override fun onDone(id:String?){
+    if(paused || queue.length()==0) return
+    when {
+     repeat=="repeat_one" -> handler.postDelayed({speak()},pauseMs.toLong())
+     index<queue.length()-1 -> { index++; handler.postDelayed({speak()},180) }
+     repeat=="repeat_selection" || repeat=="repeat_highlights" || repeat=="repeat_chapter" -> { index=0; handler.postDelayed({speak()},pauseMs.toLong()) }
+     else -> { persist("idle"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    }
+   }
+  })
+ }
+ override fun onInit(status:Int) { ready=status==TextToSpeech.SUCCESS; if(ready){tts?.language=Locale.getDefault(); if(pending)speak()} else {persist("error");stopSelf()} }
+ override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
+  when(i?.action){
+   PLAY -> {
+    handler.removeCallbacksAndMessages(null)
+    startForeground(ID,notification())
+    queue=JSONArray(i.getStringExtra("queue")?: "[]"); index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
+    repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(0.5f,2.0f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0)
+    paused=false; pending=true; tts?.stop(); if(ready)speak() else persist("playing")
+   }
+   PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
+   RESUME -> {if(queue.length()>0){paused=false;startForeground(ID,notification());speak()}}
+   STOP -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
+   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);speak()}}
+   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);speak()}}
+  }
+  return START_NOT_STICKY
+ }
+ private fun speak(){
+  if(!ready||paused||queue.length()==0)return
+  val item=queue.optJSONObject(index)?:return
+  val text=item.optString("text")
+  if(text.isBlank())return
+  tts?.setSpeechRate(rate);persist("playing",item);refresh()
+  tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"verse-${index}-${System.currentTimeMillis()}")
+ }
+ private fun persist(state:String,item:JSONObject?=queue.optJSONObject(index)){
+  getSharedPreferences("native_audio",MODE_PRIVATE).edit().putString("state",state).putInt("index",index).putInt("total",queue.length())
+   .putString("bookId",item?.optString("bookId","")?:"").putInt("chapter",item?.optInt("chapter",0)?:0).putInt("verse",item?.optInt("verse",0)?:0).apply()
+ }
+ private fun notification():Notification {
+  val item=queue.optJSONObject(index)
+  val label=if(item==null)"Bible reading" else "${item.optString("bookId")} ${item.optInt("chapter")}:${item.optInt("verse")}"
+  val open=PendingIntent.getActivity(this,1,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val pause=PendingIntent.getService(this,2,Intent(this,BibleAudioService::class.java).setAction(PAUSE),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val stop=PendingIntent.getService(this,3,Intent(this,BibleAudioService::class.java).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val previous=PendingIntent.getService(this,4,Intent(this,BibleAudioService::class.java).setAction(PREV),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  val next=PendingIntent.getService(this,5,Intent(this,BibleAudioService::class.java).setAction(NEXT),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  return NotificationCompat.Builder(this,"bible_audio").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("BIBLE INSIGHT").setContentText(label).setContentIntent(open).setOngoing(true)
+   .addAction(android.R.drawable.ic_media_previous,"Previous",previous).addAction(android.R.drawable.ic_media_pause,"Pause",pause)
+   .addAction(android.R.drawable.ic_media_next,"Next",next).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop).build()
+ }
+ private fun refresh(){(getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(ID,notification())}
+ override fun onDestroy(){handler.removeCallbacksAndMessages(null);tts?.stop();tts?.shutdown();super.onDestroy()}
+ override fun onBind(intent:Intent?):IBinder?=null
+}

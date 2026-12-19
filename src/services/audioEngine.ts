@@ -1,5 +1,12 @@
 import type { AudioRepeatMode } from '../types';
 
+interface NativeAudioSnapshot { state: 'idle' | 'playing' | 'paused' | 'error'; index: number; total: number; bookId: string; chapter: number; verse: number; }
+interface NativeAudioBridge {
+ playQueue(json: string, start: number, repeat: string, rate: number, pause: number): void;
+ pause(): void; resume(): void; stop(): void; next(): void; previous(): void; getSnapshot(): string;
+}
+declare global { interface Window { BibleInsightNativeAudio?: NativeAudioBridge; } }
+
 export interface AudioQueueItem {
   bookId: string;
   chapter: number;
@@ -28,6 +35,35 @@ class BibleAudioEngine {
   private sleepEndsAt: number | null = null;
   private sessionToken = 0;
   private mediaSessionConfigured = false;
+  private nativePollTimer: number | null = null;
+  private lastNativeIndex = -1;
+  private nativeBridge(): NativeAudioBridge | undefined {
+    return typeof window !== 'undefined' ? window.BibleInsightNativeAudio : undefined;
+  }
+  private syncNativeSnapshot() {
+    const bridge = this.nativeBridge();
+    if (!bridge) return;
+    try {
+      const snap = JSON.parse(bridge.getSnapshot()) as NativeAudioSnapshot;
+      if (snap.index !== this.lastNativeIndex && snap.total > 0 && this.queue[snap.index]) {
+        this.currentIndex = snap.index; this.lastNativeIndex = snap.index;
+        this.callbacks.onVerseStart?.(this.queue[snap.index], snap.index, snap.total);
+      }
+      if (snap.state === 'playing' || snap.state === 'paused' || snap.state === 'idle') {
+        const changed = this.state !== snap.state; this.state = snap.state; this.syncMediaSessionState();
+        if (changed) this.callbacks.onStateChange?.(snap.state);
+        if (changed && snap.state === 'idle' && snap.total > 0) this.callbacks.onQueueFinished?.();
+      }
+    } catch { /* Native bridge can be unavailable during WebView startup. */ }
+  }
+  private startNativePolling() {
+    if (this.nativePollTimer !== null) window.clearInterval(this.nativePollTimer);
+    this.syncNativeSnapshot(); this.nativePollTimer = window.setInterval(() => this.syncNativeSnapshot(), 500);
+  }
+  private stopNativePolling() {
+    if (this.nativePollTimer !== null) window.clearInterval(this.nativePollTimer);
+    this.nativePollTimer = null;
+  }
 
   public isSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -143,12 +179,19 @@ class BibleAudioEngine {
   }
 
   public playQueue(items: AudioQueueItem[], startIndex = 0, repeatMode?: AudioRepeatMode) {
-    if (!this.isSupported()) {
+    if (!this.isSupported() && !this.nativeBridge()) {
       this.callbacks.onError?.('Browser text-to-speech (Web Speech API) is not supported on this device.');
       return;
     }
     if (items.length === 0) return;
     if (repeatMode !== undefined) this.repeatMode = repeatMode;
+    const native = this.nativeBridge();
+    if (native) {
+      this.stopNativePolling(); this.queue = items;
+      this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1)); this.lastNativeIndex = -1;
+      this.state = 'playing'; native.playQueue(JSON.stringify(items), this.currentIndex, this.repeatMode, this.rate, this.pauseMs);
+      this.callbacks.onStateChange?.('playing'); this.startNativePolling(); return;
+    }
     this.cancelNativeSpeech();
     this.queue = items;
     this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
@@ -159,6 +202,8 @@ class BibleAudioEngine {
   }
 
   public pause() {
+    const native = this.nativeBridge();
+    if (native) { if (this.state === 'playing') native.pause(); this.syncNativeSnapshot(); return; }
     if (!this.isSupported() || this.state !== 'playing') return;
     this.clearTimers();
     window.speechSynthesis.pause();
@@ -168,6 +213,8 @@ class BibleAudioEngine {
   }
 
   public resume() {
+    const native = this.nativeBridge();
+    if (native) { if (this.state === 'paused') native.resume(); this.syncNativeSnapshot(); return; }
     if (!this.isSupported() || this.state !== 'paused') return;
     this.state = 'playing';
     this.syncMediaSessionState();
@@ -180,6 +227,8 @@ class BibleAudioEngine {
   }
 
   public stop() {
+    const native = this.nativeBridge();
+    if (native) { native.stop(); this.stopNativePolling(); this.state = 'idle'; this.syncMediaSessionState(); this.callbacks.onStateChange?.('idle'); return; }
     this.sessionToken++;
     this.clearTimers();
     this.cancelNativeSpeech();
@@ -189,6 +238,8 @@ class BibleAudioEngine {
   }
 
   public nextVerse() {
+    const native = this.nativeBridge();
+    if (native) { if (this.queue.length > 0) native.next(); return; }
     if (this.queue.length === 0) return;
     if (this.currentIndex < this.queue.length - 1) {
       this.currentIndex++;
@@ -209,6 +260,8 @@ class BibleAudioEngine {
   }
 
   public prevVerse() {
+    const native = this.nativeBridge();
+    if (native) { if (this.queue.length > 0) native.previous(); return; }
     if (this.queue.length === 0) return;
     if (this.currentIndex > 0) {
       this.currentIndex--;
