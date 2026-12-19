@@ -14,6 +14,7 @@ export interface AudioQueueItem {
   text: string;
   speaker?: string;
   voiceUri?: string;
+  voiceName?: string;
 }
 
 export interface AudioEngineCallbacks {
@@ -192,9 +193,10 @@ class BibleAudioEngine {
     if (repeatMode !== undefined) this.repeatMode = repeatMode;
     const native = this.nativeBridge();
     if (native) {
-      this.stopNativePolling(); this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri }));
+      this.stopNativePolling(); this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri,
+        voiceName: (() => { const uri = item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri; return this.getVoices().find(v => v.voiceURI === uri)?.name || ''; })() }));
       this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1)); this.lastNativeIndex = -1;
-      this.state = 'playing'; native.playQueue(JSON.stringify(items), this.currentIndex, this.repeatMode, this.rate, this.pauseMs, this.voiceUri);
+      this.state = 'playing'; native.playQueue(JSON.stringify(this.queue), this.currentIndex, this.repeatMode, this.rate, this.pauseMs, this.voiceUri);
       this.callbacks.onStateChange?.('playing'); this.startNativePolling(); return;
     }
     this.cancelNativeSpeech();
