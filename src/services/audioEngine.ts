@@ -2,7 +2,7 @@ import type { AudioRepeatMode } from '../types';
 
 interface NativeAudioSnapshot { state: 'idle' | 'playing' | 'paused' | 'error'; index: number; total: number; bookId: string; chapter: number; verse: number; }
 interface NativeAudioBridge {
- playQueue(json: string, start: number, repeat: string, rate: number, pause: number): void;
+ playQueue(json: string, start: number, repeat: string, rate: number, pause: number, voiceUri: string): void;
  pause(): void; resume(): void; stop(): void; next(): void; previous(): void; getSnapshot(): string;
 }
 declare global { interface Window { BibleInsightNativeAudio?: NativeAudioBridge; } }
@@ -189,7 +189,7 @@ class BibleAudioEngine {
     if (native) {
       this.stopNativePolling(); this.queue = items;
       this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1)); this.lastNativeIndex = -1;
-      this.state = 'playing'; native.playQueue(JSON.stringify(items), this.currentIndex, this.repeatMode, this.rate, this.pauseMs);
+      this.state = 'playing'; native.playQueue(JSON.stringify(items), this.currentIndex, this.repeatMode, this.rate, this.pauseMs, this.voiceUri);
       this.callbacks.onStateChange?.('playing'); this.startNativePolling(); return;
     }
     this.cancelNativeSpeech();

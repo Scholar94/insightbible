@@ -25,6 +25,7 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
  private var repeat="none"
  private var rate=1f
  private var pauseMs=800
+ private var voiceUri=""
  private val handler=Handler(Looper.getMainLooper())
  override fun onCreate() {
   super.onCreate()
@@ -50,7 +51,7 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
     handler.removeCallbacksAndMessages(null)
     startForeground(ID,notification())
     queue=JSONArray(i.getStringExtra("queue")?: "[]"); index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
-    repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(0.5f,2.0f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0)
+    repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(0.5f,2.0f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0); voiceUri=i.getStringExtra("voiceUri")?:""
     paused=false; pending=true; tts?.stop(); if(ready)speak() else persist("playing")
    }
    PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
@@ -66,7 +67,13 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
   val item=queue.optJSONObject(index)?:return
   val text=item.optString("text")
   if(text.isBlank())return
-  tts?.setSpeechRate(rate);persist("playing",item);refresh()
+  tts?.setSpeechRate(rate)
+  // Match the selected WebView voice to an installed Android TTS voice when possible.
+  if(voiceUri.isNotBlank()) {
+   val selected=tts?.voices?.firstOrNull { it.name==voiceUri || it.locale.toLanguageTag()==voiceUri || (it.name+" ("+it.locale.toLanguageTag()+")")==voiceUri }
+   if(selected!=null) tts?.voice=selected
+  }
+  persist("playing",item);refresh()
   tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"verse-${index}-${System.currentTimeMillis()}")
  }
  private fun persist(state:String,item:JSONObject?=queue.optJSONObject(index)){
