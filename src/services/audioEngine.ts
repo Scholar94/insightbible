@@ -3,6 +3,7 @@ import type { AudioRepeatMode } from '../types';
 interface NativeAudioSnapshot { state: 'idle' | 'playing' | 'paused' | 'error'; index: number; total: number; bookId: string; chapter: number; verse: number; }
 interface NativeAudioBridge {
  playQueue(json: string, start: number, repeat: string, rate: number, pause: number, voiceUri: string): void;
+ setVoice(voiceUri: string, voiceName: string): void;
  pause(): void; resume(): void; stop(): void; next(): void; previous(): void; getSnapshot(): string;
 }
 declare global { interface Window { BibleInsightNativeAudio?: NativeAudioBridge; } }
@@ -207,6 +208,25 @@ class BibleAudioEngine {
     this.syncMediaSessionState();
     this.callbacks.onStateChange?.('playing');
     this.speakCurrent();
+  }
+
+  /** Change the voice for the verse currently being read. The active verse restarts
+   * with the newly selected voice; the rest of the queue keeps its own assignments. */
+  public setCurrentVoice(voiceUri: string, voiceName = '') {
+    const item = this.queue[this.currentIndex];
+    if (!item) return;
+    item.voiceUri = voiceUri;
+    item.voiceName = voiceName;
+    const native = this.nativeBridge();
+    if (native) {
+      native.setVoice(voiceUri, voiceName);
+      return;
+    }
+    if (this.state === 'playing') {
+      this.sessionToken++;
+      this.cancelNativeSpeech();
+      this.speakCurrent();
+    }
   }
 
   public pause() {
