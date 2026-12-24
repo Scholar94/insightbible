@@ -13,7 +13,7 @@ import java.util.Locale
 class BibleAudioService:Service(),TextToSpeech.OnInitListener {
  companion object {
   const val PLAY="audio.PLAY"; const val PAUSE="audio.PAUSE"; const val RESUME="audio.RESUME"
-  const val STOP="audio.STOP"; const val NEXT="audio.NEXT"; const val PREV="audio.PREV"
+  const val STOP="audio.STOP"; const val NEXT="audio.NEXT"; const val PREV="audio.PREV"; const val SET_VOICE="audio.SET_VOICE"
   const val ID=4107
  }
  private var tts:TextToSpeech?=null
@@ -61,6 +61,14 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
    }
    PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
    RESUME -> {if(queue.length()>0){paused=false;startForeground(ID,notification());speak()}}
+   SET_VOICE -> {
+    val item=queue.optJSONObject(index)
+    if(item!=null) {
+     item.put("voiceUri",i.getStringExtra("voiceUri")?: "")
+     item.put("voiceName",i.getStringExtra("voiceName")?: "")
+     if(!paused && ready) speak()
+    }
+   }
    STOP -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
    NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);currentItemRepeat=1;speak()}}
    PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);currentItemRepeat=1;speak()}}
