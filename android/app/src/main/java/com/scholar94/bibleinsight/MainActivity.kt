@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
 
  private fun blockedResponse() = WebResourceResponse(
   "text/plain","UTF-8",403,"Blocked by BIBLE INSIGHT WebView policy",
-  mapOf("Cache-Control" to "no-store"),""
+  mapOf("Cache-Control" to "no-store"),ByteArrayInputStream(ByteArray(0))
  )
 
  override fun onBackPressed() {
