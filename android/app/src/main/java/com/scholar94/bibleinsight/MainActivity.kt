@@ -87,6 +87,11 @@ class NativeAudioBridge(private val ctx: Context) {
  @JavascriptInterface fun setVoice(voiceUri:String,voiceName:String)=send(BibleAudioService.SET_VOICE) {
   putExtra("voiceUri",voiceUri); putExtra("voiceName",voiceName)
  }
+ @JavascriptInterface fun getVoices():String {
+  // Start the service once so Android TextToSpeech can publish its actual installed voices.
+  try { ctx.startService(Intent(ctx,BibleAudioService::class.java).setAction(BibleAudioService.LOAD_VOICES)) } catch (_:Exception) {}
+  return ctx.getSharedPreferences("native_audio",Context.MODE_PRIVATE).getString("voices","[]") ?: "[]"
+ }
  @JavascriptInterface fun pause()=send(BibleAudioService.PAUSE)
  @JavascriptInterface fun resume()=send(BibleAudioService.RESUME)
  @JavascriptInterface fun stop()=send(BibleAudioService.STOP)
