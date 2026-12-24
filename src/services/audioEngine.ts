@@ -4,6 +4,7 @@ interface NativeAudioSnapshot { state: 'idle' | 'playing' | 'paused' | 'error'; 
 interface NativeAudioBridge {
  playQueue(json: string, start: number, repeat: string, rate: number, pause: number, voiceUri: string): void;
  setVoice(voiceUri: string, voiceName: string): void;
+ getVoices(): string;
  pause(): void; resume(): void; stop(): void; next(): void; previous(): void; getSnapshot(): string;
 }
 declare global { interface Window { BibleInsightNativeAudio?: NativeAudioBridge; } }
@@ -77,6 +78,19 @@ class BibleAudioEngine {
   }
 
   public getVoices(): SpeechSynthesisVoice[] {
+    const native = this.nativeBridge();
+    if (native) {
+      try {
+        const installed = JSON.parse(native.getVoices()) as Array<{ name: string; lang: string; voiceURI?: string; default?: boolean }>;
+        if (installed.length) return installed.map((voice) => ({
+          name: voice.name,
+          lang: voice.lang,
+          voiceURI: voice.voiceURI || voice.name,
+          default: Boolean(voice.default),
+          localService: true,
+        } as SpeechSynthesisVoice));
+      } catch { /* Native voice catalogue may still be initializing. */ }
+    }
     if (!this.isSupported()) return [];
     return window.speechSynthesis.getVoices();
   }
