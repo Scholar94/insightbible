@@ -21,6 +21,47 @@ import { getSingleVerseText } from '../../services/datasetService';
 import { downloadTextFile, downloadWordDocument, escapeHtml, printDocumentView } from '../../services/exportBackupService';
 import type { NotebookRecord, NoteRecord } from '../../types';
 
+const SAFE_NOTE_TAGS = new Set([
+  'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'H1', 'H2', 'H3',
+  'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'CODE', 'PRE', 'HR',
+]);
+
+/** Keep a small formatting-only HTML subset; remove active content and unsafe links. */
+export function sanitizeNoteHtml(input: string): string {
+  if (typeof DOMParser === 'undefined') return '';
+  const parsed = new DOMParser().parseFromString(input || '', 'text/html');
+  const clean = (parent: ParentNode) => {
+    Array.from(parent.childNodes).forEach((node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as HTMLElement;
+      if (!SAFE_NOTE_TAGS.has(element.tagName)) {
+        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'VIDEO', 'AUDIO', 'IMG'].includes(element.tagName)) {
+          element.remove();
+        } else {
+          clean(element);
+          element.replaceWith(...Array.from(element.childNodes));
+        }
+        return;
+      }
+      clean(element);
+      for (const attribute of Array.from(element.attributes)) {
+        if (element.tagName === 'A' && attribute.name.toLowerCase() === 'href') continue;
+        element.removeAttribute(attribute.name);
+      }
+      if (element.tagName === 'A') {
+        const href = element.getAttribute('href')?.trim() || '';
+        if (!/^(https?:|mailto:|#)/i.test(href)) element.removeAttribute('href');
+        if (element.hasAttribute('href') && /^https?:/i.test(href)) {
+          element.setAttribute('target', '_blank');
+          element.setAttribute('rel', 'noopener noreferrer');
+        }
+      }
+    });
+  };
+  clean(parsed.body);
+  return parsed.body.innerHTML;
+}
+
 interface NotebooksViewProps {
   primaryVersion: string;
   draftAttachment?: { refStr: string; verseText: string } | null;
@@ -79,7 +120,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
     setTitle(n.title);
     setTagsInput(n.tags.join(', '));
     if (editorRef.current) {
-      editorRef.current.innerHTML = n.contentHtml || '<p></p>';
+      editorRef.current.innerHTML = sanitizeNoteHtml(n.contentHtml || '<p></p>');
     }
   };
 
@@ -92,7 +133,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
       id: `note_${Date.now()}`,
       notebookId: nbId,
       title: initialTitle,
-      contentHtml: initialHtml,
+      contentHtml: sanitizeNoteHtml(initialHtml),
       contentText: initialHtml.replace(/<[^>]+>/g, ' ').trim(),
       scriptureRefs: refs,
       crossRefs: [],
@@ -110,7 +151,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
   const persistActiveNote = async (nextTitle = title, nextTags = tagsInput) => {
     if (!activeNote) return;
     setSaveStatus('saving');
-    const html = editorRef.current?.innerHTML || activeNote.contentHtml;
+    const html = sanitizeNoteHtml(editorRef.current?.innerHTML || activeNote.contentHtml);
     const text = editorRef.current?.innerText || html.replace(/<[^>]+>/g, ' ');
     const updated: NoteRecord = {
       ...activeNote,
@@ -174,7 +215,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
     const updated: NoteRecord = {
       ...activeNote,
       scriptureRefs: updatedRefs,
-      contentHtml: editorRef.current.innerHTML,
+      contentHtml: sanitizeNoteHtml(editorRef.current.innerHTML),
       contentText: editorRef.current.innerText,
       updatedAt: new Date().toISOString(),
     };
@@ -415,7 +456,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
                   <div className="ml-auto flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => printDocumentView(title, editorRef.current?.innerHTML || '')}
+                      onClick={() => printDocumentView(title, sanitizeNoteHtml(editorRef.current?.innerHTML || ''))}
                       title="Print / Save PDF"
                       className="inline-flex items-center gap-1 rounded border px-2 py-1 cursor-pointer"
                       style={{ borderColor: 'var(--border-hairline)' }}
@@ -425,7 +466,7 @@ export const NotebooksView: React.FC<NotebooksViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => downloadWordDocument(title, title, editorRef.current?.innerHTML || '')}
+                      onClick={() => downloadWordDocument(title, title, sanitizeNoteHtml(editorRef.current?.innerHTML || ''))}
                       className="inline-flex items-center gap-1 rounded border px-2 py-1 cursor-pointer"
                       style={{ borderColor: 'var(--border-hairline)' }}
                     >
