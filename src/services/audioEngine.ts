@@ -339,8 +339,8 @@ class BibleAudioEngine {
 
     const item = this.queue[this.currentIndex];
     const requiredRepeats = Math.max(1, Math.min(100, Number(item?.repeatCount) || 1));
-    this.currentItemRepeat++;
     if (this.currentItemRepeat < requiredRepeats) {
+      this.currentItemRepeat++;
       const token = this.sessionToken;
       this.nextDelayTimerId = window.setTimeout(() => { if (token === this.sessionToken && this.state === 'playing') this.speakCurrent(); }, this.pauseMs);
       return;
