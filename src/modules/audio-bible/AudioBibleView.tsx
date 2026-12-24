@@ -101,6 +101,11 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
   const [highlightCount, setHighlightCount] = useState(0);
   const [audioLicenceNotice, setAudioLicenceNotice] = useState<string | null>(null);
+  type PlaylistVerse = AudioQueueItem & { id: string; repeatCount: number };
+  const [playlist, setPlaylist] = useState<PlaylistVerse[]>([]);
+  const [verseVoiceOverrides, setVerseVoiceOverrides] = useState<Record<string, string>>({});
+  const [playlistName, setPlaylistName] = useState('My Scripture Playlist');
+  const [savedPlaylists, setSavedPlaylists] = useState<{name:string; items:PlaylistVerse[]}[]>([]);
 
   const bookMeta = BOOK_MAP.get(bookId) || CANONICAL_BOOKS[0];
 
@@ -113,9 +118,15 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       const savedAssignments = localStorage.getItem('bibleInsight.audioSpeakerAssignments');
       const savedVoices = localStorage.getItem('bibleInsight.audioSpeakerVoices');
       const savedVersionVoices = localStorage.getItem('bibleInsight.audioVersionVoices');
+      const savedPlaylist = localStorage.getItem('bibleInsight.audioVersePlaylist');
+      const savedOverrides = localStorage.getItem('bibleInsight.audioVerseVoiceOverrides');
+      const savedCollections = localStorage.getItem('bibleInsight.audioSavedPlaylists');
       if (savedAssignments) setSpeakerAssignments(JSON.parse(savedAssignments));
       if (savedVoices) setSpeakerVoices(JSON.parse(savedVoices));
       if (savedVersionVoices) setVersionVoices(JSON.parse(savedVersionVoices));
+      if (savedPlaylist) setPlaylist(JSON.parse(savedPlaylist));
+      if (savedOverrides) setVerseVoiceOverrides(JSON.parse(savedOverrides));
+      if (savedCollections) setSavedPlaylists(JSON.parse(savedCollections));
     } catch { /* Ignore invalid local audio preferences. */ }
   }, []);
 
@@ -126,6 +137,14 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       localStorage.setItem('bibleInsight.audioVersionVoices', JSON.stringify(versionVoices));
     } catch { /* Storage may be unavailable in private browsing. */ }
   }, [speakerAssignments, speakerVoices, versionVoices]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bibleInsight.audioVersePlaylist', JSON.stringify(playlist));
+      localStorage.setItem('bibleInsight.audioVerseVoiceOverrides', JSON.stringify(verseVoiceOverrides));
+      localStorage.setItem('bibleInsight.audioSavedPlaylists', JSON.stringify(savedPlaylists));
+    } catch { /* Local storage may be unavailable or full. */ }
+  }, [playlist, verseVoiceOverrides, savedPlaylists]);
 
   useEffect(() => {
     const loadVoices = () => setVoices(audioEngine.getVoices());
@@ -172,11 +191,13 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
     return [role.id, speakerVoices[role.id] || (pool.length ? pool[index % pool.length].voiceURI : activeVersionVoice)];
   }));
 
-  const withSpeaker = (items: AudioQueueItem[]) => items.map((item) => ({
-    ...item,
-    ...(dramatisedMode ? { speaker: speakerAssignments[`${item.bookId}.${item.chapter}.${item.verse}`] || 'NARRATOR' } : {}),
-    voiceUri: activeVersionVoice,
-  }));
+  const withSpeaker = (items: AudioQueueItem[]) => items.map((item) => {
+    const key = [item.bookId, item.chapter, item.verse].join('.');
+    const speaker = dramatisedMode ? (speakerAssignments[key] || 'NARRATOR') : undefined;
+    const speakerVoice = speaker ? autoSpeakerVoiceMap[speaker] : '';
+    const selected = playlist.find((p) => p.id === key);
+    return { ...item, ...(speaker ? { speaker } : {}), voiceUri: verseVoiceOverrides[key] || speakerVoice || activeVersionVoice, repeatCount: selected?.repeatCount || 1 };
+  });
 
   const handleStartListening = async () => {
     audioEngine.configure({
@@ -185,6 +206,11 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
       pauseMs: prefs.audioPauseMs,
       speakerVoices: autoSpeakerVoiceMap,
     });
+
+    if (playlist.length > 0) {
+      onPlayQueue(withSpeaker(playlist), repeatMode);
+      return;
+    }
 
     if (scope === 'single') {
       const target = chapterVerses.find((v) => v.verse === verseStart);
@@ -350,6 +376,27 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
         )}
       </section>
 
+      {/* Multi-verse playlist and individual voice studio */}
+      <section className="rounded-xl border p-5 space-y-4" style={{ borderColor: 'var(--accent-gold)', backgroundColor: 'var(--bg-surface)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">3. Multi-Verse Voice Playlist</h2><p className="text-xs mt-1" style={{color:'var(--text-muted)'}}>Select verses from different chapters, assign individual voices and build a reusable reading sequence.</p></div><span className="text-xs rounded-full px-3 py-1" style={{backgroundColor:'var(--bg-subtle)'}}>{playlist.length} selected</span></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label className="space-y-1"><span className="block" style={{color:'var(--text-muted)'}}>Playlist name</span><input value={playlistName} onChange={e=>setPlaylistName(e.target.value)} className="w-full rounded-lg border px-3 py-2" style={{borderColor:'var(--border-hairline)',backgroundColor:'var(--bg-canvas)'}} /></label>
+          <label className="space-y-1"><span className="block" style={{color:'var(--text-muted)'}}>Saved playlists</span><select className="w-full rounded-lg border px-3 py-2" style={{borderColor:'var(--border-hairline)',backgroundColor:'var(--bg-canvas)'}} value="" onChange={e=>{const p=savedPlaylists[Number(e.target.value)];if(p){setPlaylist(p.items);setPlaylistName(p.name);}}}><option value="">Open a saved playlist…</option>{savedPlaylists.map((p,i)=><option key={p.name+i} value={i}>{p.name} ({p.items.length} verses)</option>)}</select></label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={()=>{const additions=chapterVerses.filter(v=>!playlist.some(p=>p.id===[bookId,chapter,v.verse].join('.'))).map(v=>({id:[bookId,chapter,v.verse].join('.'),bookId,chapter,verse:v.verse,text:v.text,repeatCount:1}));setPlaylist(p=>[...p,...additions]);}} className="rounded-lg border px-3 py-2 text-xs font-semibold">Add entire chapter</button>
+          <button type="button" onClick={()=>{const lo=Math.min(verseStart,verseEnd),hi=Math.max(verseStart,verseEnd);const additions=chapterVerses.filter(v=>v.verse>=lo&&v.verse<=hi&&!playlist.some(p=>p.id===[bookId,chapter,v.verse].join('.'))).map(v=>({id:[bookId,chapter,v.verse].join('.'),bookId,chapter,verse:v.verse,text:v.text,repeatCount:1}));setPlaylist(p=>[...p,...additions]);}} className="rounded-lg border px-3 py-2 text-xs font-semibold">Add current verse range</button>
+          <button type="button" onClick={()=>setPlaylist([])} className="rounded-lg border px-3 py-2 text-xs">Clear playlist</button>
+        </div>
+        <div className="rounded-lg border p-3 space-y-2" style={{borderColor:'var(--border-hairline)',backgroundColor:'var(--bg-subtle)'}}><div className="flex items-center justify-between"><strong className="text-xs">Current chapter verses</strong><span className="text-xs" style={{color:'var(--text-muted)'}}>Select individual verses to add</span></div><div className="max-h-64 overflow-y-auto space-y-2">
+          {chapterVerses.map(v=>{const id=[bookId,chapter,v.verse].join('.');const exists=playlist.some(p=>p.id===id);return <label key={id} className="flex gap-2 items-start text-xs"><input type="checkbox" checked={exists} onChange={e=>setPlaylist(p=>e.target.checked?[...p,{id,bookId,chapter,verse:v.verse,text:v.text,repeatCount:1}]:p.filter(x=>x.id!==id))} className="mt-1"/><span className="font-semibold shrink-0">{v.verse}.</span><span>{v.text}</span></label>;})}
+        </div></div>
+        <div className="space-y-2"><strong className="text-xs">Playlist order and individual voice assignments</strong>
+          {playlist.length===0?<p className="text-xs" style={{color:'var(--text-muted)'}}>Your playlist is empty. Add verses above. Change the book and chapter to add verses from other passages.</p>:playlist.map((item,index)=><div key={item.id} className="rounded-lg border p-3 space-y-2" style={{borderColor:'var(--border-hairline)'}}><div className="flex items-center gap-2"><strong className="text-xs flex-1">{index+1}. {formatRef(item.bookId,item.chapter,item.verse)}</strong><button type="button" disabled={index===0} onClick={()=>setPlaylist(p=>{const n=[...p];[n[index-1],n[index]]=[n[index],n[index-1]];return n;})} className="px-2 py-1 border rounded disabled:opacity-30">↑</button><button type="button" disabled={index===playlist.length-1} onClick={()=>setPlaylist(p=>{const n=[...p];[n[index+1],n[index]]=[n[index],n[index+1]];return n;})} className="px-2 py-1 border rounded disabled:opacity-30">↓</button><button type="button" onClick={()=>setPlaylist(p=>p.filter(x=>x.id!==item.id))} className="px-2 py-1 border rounded">Remove</button></div><p className="text-xs" style={{color:'var(--text-secondary)'}}>{item.text}</p><div className="grid grid-cols-2 gap-2 text-xs"><label className="space-y-1"><span className="block" style={{color:'var(--text-muted)'}}>Voice for this verse</span><select value={verseVoiceOverrides[item.id]||''} onChange={e=>setVerseVoiceOverrides(p=>({...p,[item.id]:e.target.value}))} className="w-full rounded border px-2 py-2" style={{backgroundColor:'var(--bg-canvas)',borderColor:'var(--border-hairline)'}}><option value="">Use default voice</option>{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}</select></label><label className="space-y-1"><span className="block" style={{color:'var(--text-muted)'}}>Repeat this verse</span><select value={item.repeatCount} onChange={e=>setPlaylist(p=>p.map(x=>x.id===item.id?{...x,repeatCount:Number(e.target.value)}:x))} className="w-full rounded border px-2 py-2" style={{backgroundColor:'var(--bg-canvas)',borderColor:'var(--border-hairline)'}}>{[1,2,3,5,10,15,20].map(n=><option key={n} value={n}>{n} times</option>)}</select></label></div></div>) }
+        </div>
+        <div className="flex flex-wrap gap-2"><button type="button" disabled={!playlist.length} onClick={()=>setSavedPlaylists(p=>[...p.filter(x=>x.name!==playlistName.trim()),{name:playlistName.trim()||'Untitled Playlist',items:playlist}])} className="rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-40" style={{backgroundColor:'var(--accent-navy)',color:'#fff'}}>Save playlist</button><button type="button" disabled={!playlist.length} onClick={()=>{audioEngine.configure({rate:prefs.audioRate,voiceUri:activeVersionVoice,pauseMs:prefs.audioPauseMs,speakerVoices:autoSpeakerVoiceMap});onPlayQueue(withSpeaker(playlist),'repeat_selection');}} className="rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-40" style={{backgroundColor:'var(--accent-gold)',color:'#171717'}}>Play selected playlist</button></div>
+        <p className="text-[11px]" style={{color:'var(--text-muted)'}}>Selections, voice overrides and saved playlists are stored locally. Voice availability depends on the browser or Android text-to-speech engine.</p>
+      </section>
       {/* Passage Scope & Precision Repetition Settings */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section

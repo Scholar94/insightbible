@@ -15,6 +15,7 @@ export interface AudioQueueItem {
   speaker?: string;
   voiceUri?: string;
   voiceName?: string;
+  repeatCount?: number;
 }
 
 export interface AudioEngineCallbacks {
@@ -41,6 +42,7 @@ class BibleAudioEngine {
   private mediaSessionConfigured = false;
   private nativePollTimer: number | null = null;
   private lastNativeIndex = -1;
+  private currentItemRepeat = 1;
   private nativeBridge(): NativeAudioBridge | undefined {
     return typeof window !== 'undefined' ? window.BibleInsightNativeAudio : undefined;
   }
@@ -193,14 +195,13 @@ class BibleAudioEngine {
     if (repeatMode !== undefined) this.repeatMode = repeatMode;
     const native = this.nativeBridge();
     if (native) {
-      this.stopNativePolling(); this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri,
-        voiceName: (() => { const uri = item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri; return this.getVoices().find(v => v.voiceURI === uri)?.name || ''; })() }));
+      this.stopNativePolling(); this.queue = items.map(item => { const uri = item.voiceUri || (item.speaker ? this.speakerVoices[item.speaker] : '') || this.voiceUri; return { ...item, voiceUri: uri, voiceName: item.voiceName || this.getVoices().find(v => v.voiceURI === uri)?.name || '' }; });
       this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1)); this.lastNativeIndex = -1;
       this.state = 'playing'; native.playQueue(JSON.stringify(this.queue), this.currentIndex, this.repeatMode, this.rate, this.pauseMs, this.voiceUri);
       this.callbacks.onStateChange?.('playing'); this.startNativePolling(); return;
     }
     this.cancelNativeSpeech();
-    this.queue = items.map(item => ({ ...item, voiceUri: item.speaker ? (this.speakerVoices[item.speaker] || this.voiceUri) : this.voiceUri }));
+    this.queue = items.map(item => ({ ...item, voiceUri: item.voiceUri || (item.speaker ? this.speakerVoices[item.speaker] : '') || this.voiceUri }));
     this.currentIndex = Math.max(0, Math.min(startIndex, items.length - 1));
     this.state = 'playing';
     this.syncMediaSessionState();
@@ -250,6 +251,7 @@ class BibleAudioEngine {
     if (this.queue.length === 0) return;
     if (this.currentIndex < this.queue.length - 1) {
       this.currentIndex++;
+      this.currentItemRepeat = 1;
     } else if (this.repeatMode === 'repeat_chapter' || this.repeatMode === 'repeat_selection' || this.repeatMode === 'repeat_highlights') {
       this.currentIndex = 0;
     } else {
@@ -272,6 +274,7 @@ class BibleAudioEngine {
     if (this.queue.length === 0) return;
     if (this.currentIndex > 0) {
       this.currentIndex--;
+      this.currentItemRepeat = 1;
     } else {
       this.currentIndex = 0;
     }
@@ -336,6 +339,16 @@ class BibleAudioEngine {
   private handleUtteranceComplete() {
     if (this.state !== 'playing') return;
 
+    const item = this.queue[this.currentIndex];
+    const requiredRepeats = Math.max(1, Math.min(100, Number(item?.repeatCount) || 1));
+    if (this.currentItemRepeat < requiredRepeats) {
+      this.currentItemRepeat++;
+      const token = this.sessionToken;
+      this.nextDelayTimerId = window.setTimeout(() => { if (token === this.sessionToken && this.state === 'playing') this.speakCurrent(); }, this.pauseMs);
+      return;
+    }
+    this.currentItemRepeat = 1;
+
     // Precision Repetition Rules:
     if (this.repeatMode === 'repeat_one') {
       // Strictly repeats ONLY the single active verse with configurable pause
@@ -351,6 +364,7 @@ class BibleAudioEngine {
     const isLast = this.currentIndex >= this.queue.length - 1;
     if (!isLast) {
       this.currentIndex++;
+      this.currentItemRepeat = 1;
       const token = this.sessionToken;
       this.nextDelayTimerId = window.setTimeout(() => {
         if (token === this.sessionToken && this.state === 'playing') {
@@ -367,6 +381,7 @@ class BibleAudioEngine {
       this.repeatMode === 'repeat_chapter'
     ) {
       this.currentIndex = 0;
+      this.currentItemRepeat = 1;
       const token = this.sessionToken;
       this.nextDelayTimerId = window.setTimeout(() => {
         if (token === this.sessionToken && this.state === 'playing') {

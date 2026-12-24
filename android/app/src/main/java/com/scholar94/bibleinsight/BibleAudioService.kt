@@ -26,6 +26,7 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
  private var rate=1f
  private var pauseMs=800
  private var voiceUri=""
+ private var currentItemRepeat=1
  private val handler=Handler(Looper.getMainLooper())
  override fun onCreate() {
   super.onCreate()
@@ -35,10 +36,14 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
    override fun onError(id:String?){ persist("error"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
    override fun onDone(id:String?){
     if(paused || queue.length()==0) return
+    val item=queue.optJSONObject(index)
+    val required=(item?.optInt("repeatCount",1)?:1).coerceIn(1,100)
+    if(currentItemRepeat<required) { currentItemRepeat++; handler.postDelayed({speak()},pauseMs.toLong()); return }
+    currentItemRepeat=1
     when {
      repeat=="repeat_one" -> handler.postDelayed({speak()},pauseMs.toLong())
-     index<queue.length()-1 -> { index++; handler.postDelayed({speak()},180) }
-     repeat=="repeat_selection" || repeat=="repeat_highlights" || repeat=="repeat_chapter" -> { index=0; handler.postDelayed({speak()},pauseMs.toLong()) }
+     index<queue.length()-1 -> { index++; currentItemRepeat=1; handler.postDelayed({speak()},180) }
+     repeat=="repeat_selection" || repeat=="repeat_highlights" || repeat=="repeat_chapter" -> { index=0; currentItemRepeat=1; handler.postDelayed({speak()},pauseMs.toLong()) }
      else -> { persist("idle"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
     }
    }
@@ -50,15 +55,15 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
    PLAY -> {
     handler.removeCallbacksAndMessages(null)
     startForeground(ID,notification())
-    queue=JSONArray(i.getStringExtra("queue")?: "[]"); index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
+    queue=JSONArray(i.getStringExtra("queue")?: "[]"); currentItemRepeat=1; index=i.getIntExtra("start",0).coerceIn(0,(queue.length()-1).coerceAtLeast(0))
     repeat=i.getStringExtra("repeat")?:"none"; rate=i.getFloatExtra("rate",1f).coerceIn(0.5f,2.0f); pauseMs=i.getIntExtra("pause",800).coerceAtLeast(0); voiceUri=i.getStringExtra("voiceUri")?:""
     paused=false; pending=true; tts?.stop(); if(ready)speak() else persist("playing")
    }
    PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
    RESUME -> {if(queue.length()>0){paused=false;startForeground(ID,notification());speak()}}
    STOP -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
-   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);speak()}}
-   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);speak()}}
+   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);currentItemRepeat=1;speak()}}
+   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);currentItemRepeat=1;speak()}}
   }
   return START_NOT_STICKY
  }
