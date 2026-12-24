@@ -62,8 +62,8 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
    PAUSE -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("paused");refresh()}
    RESUME -> {if(queue.length()>0){paused=false;startForeground(ID,notification());speak()}}
    STOP -> {handler.removeCallbacksAndMessages(null);paused=true;tts?.stop();persist("idle");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
-   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);speak()}}
-   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);speak()}}
+   NEXT -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index+1).coerceAtMost(queue.length()-1);currentItemRepeat=1;speak()}}
+   PREV -> {handler.removeCallbacksAndMessages(null);if(queue.length()>0){index=(index-1).coerceAtLeast(0);currentItemRepeat=1;speak()}}
   }
   return START_NOT_STICKY
  }
