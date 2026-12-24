@@ -35,9 +35,10 @@ export function sanitizeNoteHtml(input: string): string {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as HTMLElement;
       if (!SAFE_NOTE_TAGS.has(element.tagName)) {
-        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'VIDEO', 'AUDIO'].includes(element.tagName)) {
+        if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'VIDEO', 'AUDIO', 'IMG'].includes(element.tagName)) {
           element.remove();
         } else {
+          clean(element);
           element.replaceWith(...Array.from(element.childNodes));
         }
         return;
