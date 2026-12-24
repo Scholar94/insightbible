@@ -84,6 +84,9 @@ class NativeAudioBridge(private val ctx: Context) {
  @JavascriptInterface fun playQueue(json:String,start:Int,repeat:String,rate:Float,pause:Int,voiceUri:String) = send(BibleAudioService.PLAY) {
   putExtra("queue",json); putExtra("start",start); putExtra("repeat",repeat); putExtra("rate",rate); putExtra("pause",pause); putExtra("voiceUri",voiceUri)
  }
+ @JavascriptInterface fun setVoice(voiceUri:String,voiceName:String)=send(BibleAudioService.SET_VOICE) {
+  putExtra("voiceUri",voiceUri); putExtra("voiceName",voiceName)
+ }
  @JavascriptInterface fun pause()=send(BibleAudioService.PAUSE)
  @JavascriptInterface fun resume()=send(BibleAudioService.RESUME)
  @JavascriptInterface fun stop()=send(BibleAudioService.STOP)
