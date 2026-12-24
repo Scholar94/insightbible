@@ -251,6 +251,7 @@ class BibleAudioEngine {
     if (this.queue.length === 0) return;
     if (this.currentIndex < this.queue.length - 1) {
       this.currentIndex++;
+      this.currentItemRepeat = 1;
     } else if (this.repeatMode === 'repeat_chapter' || this.repeatMode === 'repeat_selection' || this.repeatMode === 'repeat_highlights') {
       this.currentIndex = 0;
     } else {
@@ -273,6 +274,7 @@ class BibleAudioEngine {
     if (this.queue.length === 0) return;
     if (this.currentIndex > 0) {
       this.currentIndex--;
+      this.currentItemRepeat = 1;
     } else {
       this.currentIndex = 0;
     }
