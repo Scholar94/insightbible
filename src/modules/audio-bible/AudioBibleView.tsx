@@ -147,11 +147,19 @@ export const AudioBibleView: React.FC<AudioBibleViewProps> = ({
   }, [playlist, verseVoiceOverrides, savedPlaylists]);
 
   useEffect(() => {
-    const loadVoices = () => setVoices(audioEngine.getVoices());
+    const loadVoices = () => {
+      const available = audioEngine.getVoices();
+      if (available.length) setVoices(available);
+    };
     loadVoices();
+    // Android TextToSpeech initializes asynchronously. Poll briefly for its native
+    // voice catalogue so the selector contains IDs the foreground service can use.
+    const poll = window.setInterval(loadVoices, 750);
+    const stop = window.setTimeout(() => window.clearInterval(poll), 12000);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+    return () => { window.clearInterval(poll); window.clearTimeout(stop); };
   }, []);
 
   useEffect(() => {
