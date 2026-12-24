@@ -19,6 +19,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 
 class MainActivity : ComponentActivity() {
  private lateinit var web: WebView
