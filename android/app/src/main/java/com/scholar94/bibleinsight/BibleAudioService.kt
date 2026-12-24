@@ -13,7 +13,7 @@ import java.util.Locale
 class BibleAudioService:Service(),TextToSpeech.OnInitListener {
  companion object {
   const val PLAY="audio.PLAY"; const val PAUSE="audio.PAUSE"; const val RESUME="audio.RESUME"
-  const val STOP="audio.STOP"; const val NEXT="audio.NEXT"; const val PREV="audio.PREV"; const val SET_VOICE="audio.SET_VOICE"
+  const val STOP="audio.STOP"; const val NEXT="audio.NEXT"; const val PREV="audio.PREV"; const val SET_VOICE="audio.SET_VOICE"; const val LOAD_VOICES="audio.LOAD_VOICES"
   const val ID=4107
  }
  private var tts:TextToSpeech?=null
@@ -49,9 +49,23 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
    }
   })
  }
- override fun onInit(status:Int) { ready=status==TextToSpeech.SUCCESS; if(ready){tts?.language=Locale.getDefault(); if(pending)speak()} else {persist("error");stopSelf()} }
+ override fun onInit(status:Int) {
+  ready=status==TextToSpeech.SUCCESS
+  if(ready){
+   tts?.language=Locale.getDefault()
+   // Publish the native Android TTS voice IDs, not WebView voice IDs. This ensures
+   // every option shown by the Android app maps to a voice the service can select.
+   val available=JSONArray()
+   tts?.voices?.sortedBy { it.name }?.forEach { voice ->
+    available.put(JSONObject().put("name",voice.name).put("voiceURI",voice.name).put("lang",voice.locale.toLanguageTag()).put("default",voice==tts?.defaultVoice))
+   }
+   getSharedPreferences("native_audio",MODE_PRIVATE).edit().putString("voices",available.toString()).apply()
+   if(pending)speak()
+  } else {persist("error");stopSelf()}
+ }
  override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
   when(i?.action){
+   LOAD_VOICES -> { /* onInit publishes the installed Android TTS voice catalogue. */ }
    PLAY -> {
     handler.removeCallbacksAndMessages(null)
     startForeground(ID,notification())
@@ -85,7 +99,13 @@ class BibleAudioService:Service(),TextToSpeech.OnInitListener {
   val itemVoiceUri=item.optString("voiceUri").ifBlank { voiceUri }
   val itemVoiceName=item.optString("voiceName")
   if(itemVoiceUri.isNotBlank() || itemVoiceName.isNotBlank()) {
-   val selected=tts?.voices?.firstOrNull { it.name==itemVoiceName || it.name==itemVoiceUri || it.locale.toLanguageTag()==itemVoiceUri || (it.name+" ("+it.locale.toLanguageTag()+")")==itemVoiceUri }
+   val voices=tts?.voices.orEmpty()
+   val wanted=(itemVoiceName.ifBlank { itemVoiceUri }).trim()
+   val normalized=wanted.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"),"")
+   val selected=voices.firstOrNull { it.name.equals(wanted,true) }
+    ?: voices.firstOrNull { it.name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"),"")==normalized }
+    ?: voices.firstOrNull { it.name.contains(wanted,true) || wanted.contains(it.name,true) }
+    ?: voices.firstOrNull { it.locale.toLanguageTag().equals(itemVoiceUri,true) }
    if(selected!=null) tts?.voice=selected
   }
   persist("playing",item);refresh()
