@@ -24,14 +24,12 @@ export interface WorkspaceBackupPayload {
 }
 
 async function computeChecksum(obj: unknown): Promise<string> {
-  const text = JSON.stringify(obj);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Secure backup verification is unavailable in this browser. Open BIBLE INSIGHT in a secure browser and try again.');
   }
-  return `len_${text.length}`;
+  const serialized = JSON.stringify(obj);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export async function exportFullWorkspaceBackup(): Promise<WorkspaceBackupPayload> {
@@ -97,51 +95,60 @@ export async function restoreWorkspaceBackup(
   jsonText: string,
   mode: 'merge' | 'replace' = 'merge'
 ): Promise<{ restoredItems: number }> {
-  const parsed = JSON.parse(jsonText) as WorkspaceBackupPayload;
-  if (!parsed || parsed.app !== 'BIBLE INSIGHT' || !parsed.data) {
-    throw new Error('Invalid BIBLE INSIGHT backup file format.');
+  let parsed: WorkspaceBackupPayload;
+  try {
+    parsed = JSON.parse(jsonText) as WorkspaceBackupPayload;
+  } catch {
+    throw new Error('The selected backup is not valid JSON.');
+  }
+  if (!parsed || parsed.app !== 'BIBLE INSIGHT' || parsed.schemaVersion !== 1 ||
+      !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+    throw new Error('Unsupported or invalid BIBLE INSIGHT backup format.');
+  }
+  if (typeof parsed.integrityChecksum !== 'string' || !/^[a-f0-9]{64}$/i.test(parsed.integrityChecksum)) {
+    throw new Error('This backup has no valid SHA-256 integrity checksum. Restore was stopped to protect your data.');
+  }
+  const expectedHash = await computeChecksum(parsed.data);
+  if (parsed.integrityChecksum.toLowerCase() !== expectedHash) {
+    throw new Error('Backup integrity verification failed. The file may be corrupted or modified.');
   }
 
-  const expectedHash = await computeChecksum(parsed.data);
-  if (parsed.integrityChecksum && parsed.integrityChecksum !== expectedHash) {
-    throw new Error('Backup integrity checksum mismatch. File may be corrupted or modified.');
+  const stores = [
+    'highlights', 'bookmarks', 'notebooks', 'notes', 'collections',
+    'readingPlans', 'readingProgress', 'readingHistory', 'sermons',
+    'prayers', 'memoryVerses', 'savedSearches',
+  ] as const;
+  for (const store of stores) {
+    const items = parsed.data[store];
+    if (!Array.isArray(items)) throw new Error(`Backup data for "${store}" is missing or invalid.`);
+    for (const [index, item] of items.entries()) {
+      if (!item || typeof item !== 'object' || Array.isArray(item) ||
+          !('id' in item || store === 'readingProgress' && 'planId' in item)) {
+        throw new Error(`Invalid record in "${store}" at item ${index + 1}.`);
+      }
+    }
+  }
+  if (!parsed.data.preferences || typeof parsed.data.preferences !== 'object' || Array.isArray(parsed.data.preferences)) {
+    throw new Error('Backup preferences are missing or invalid.');
   }
 
   const db = await getDB();
-  const stores = [
-    'highlights',
-    'bookmarks',
-    'notebooks',
-    'notes',
-    'collections',
-    'readingPlans',
-    'readingProgress',
-    'readingHistory',
-    'sermons',
-    'prayers',
-    'memoryVerses',
-    'savedSearches',
-  ] as const;
-
+  const tx = db.transaction([...stores, 'kv'], 'readwrite');
   let count = 0;
-  for (const store of stores) {
-    const items = parsed.data[store];
-    if (!Array.isArray(items)) continue;
-    const tx = db.transaction(store, 'readwrite');
-    if (mode === 'replace') {
-      await tx.store.clear();
-    }
-    for (const item of items) {
-      if (item && typeof item === 'object') {
-        await tx.store.put(item as never);
-        count++;
+  try {
+    await Promise.all(stores.map(async (store) => {
+      const objectStore = tx.objectStore(store);
+      if (mode === 'replace') await objectStore.clear();
+      for (const item of parsed.data[store]) {
+        await objectStore.put(item as never);
+        count += 1;
       }
-    }
+    }));
+    await tx.objectStore('kv').put({ key: 'preferences', value: parsed.data.preferences });
     await tx.done;
-  }
-
-  if (parsed.data.preferences) {
-    await savePreferences(parsed.data.preferences);
+  } catch (error) {
+    try { tx.abort(); } catch { /* transaction may already have aborted */ }
+    throw new Error(`Backup restore failed; no partial restore was committed. ${error instanceof Error ? error.message : 'Unknown storage error'}`);
   }
   return { restoredItems: count };
 }
