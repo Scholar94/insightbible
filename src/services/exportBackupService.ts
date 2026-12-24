@@ -133,7 +133,7 @@ export async function restoreWorkspaceBackup(
   }
 
   const db = await getDB();
-  const tx = db.transaction([...stores, 'kv'], 'readwrite');
+  const tx = db.transaction([...stores, 'kv'] as const, 'readwrite');
   let count = 0;
   try {
     await Promise.all(stores.map(async (store) => {
