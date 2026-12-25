@@ -88,8 +88,11 @@ class NativeAudioBridge(private val ctx: Context) {
   putExtra("voiceUri",voiceUri); putExtra("voiceName",voiceName)
  }
  @JavascriptInterface fun getVoices():String {
-  // Start the service once so Android TextToSpeech can publish its actual installed voices.
-  try { ctx.startService(Intent(ctx,BibleAudioService::class.java).setAction(BibleAudioService.LOAD_VOICES)) } catch (_:Exception) {}
+  // This method is called synchronously from the WebView UI thread. Never start
+  // Android services or initialize TextToSpeech here: doing so can block the
+  // entire Audio Bible screen while the voice engine starts. The catalogue is
+  // published by BibleAudioService when playback first starts and is read here
+  // without side effects. The UI can safely poll this lightweight preference.
   return ctx.getSharedPreferences("native_audio",Context.MODE_PRIVATE).getString("voices","[]") ?: "[]"
  }
  @JavascriptInterface fun pause()=send(BibleAudioService.PAUSE)
